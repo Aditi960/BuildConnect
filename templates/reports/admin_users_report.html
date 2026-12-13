@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Users Report – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-person-lines-fill text-orange me-2"></i>Users Report</h2>
+        <p class="page-subtitle">All registered users on the platform</p>
+    </div>
+    <a href="?export=csv{% if request.GET.role %}&role={{ request.GET.role }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+</div>
+
+<div class="bc-card mb-4">
+    <form method="get" class="d-flex flex-wrap gap-2 p-3 align-items-end">
+        <div>
+            <label class="form-label small mb-1">Filter by Role</label>
+            <select name="role" class="form-select form-select-sm" style="width:150px;">
+                <option value="">All Roles</option>
+                <option value="SELLER" {% if request.GET.role == 'SELLER' %}selected{% endif %}>Sellers</option>
+                <option value="CUSTOMER" {% if request.GET.role == 'CUSTOMER' %}selected{% endif %}>Customers</option>
+                <option value="ADMIN" {% if request.GET.role == 'ADMIN' %}selected{% endif %}>Admins</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-orange">Filter</button>
+        <a href="{% url 'reports:admin_users' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </form>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr><th>#</th><th>Name</th><th>Username</th><th>Role</th><th>Email</th><th>Phone</th><th>Locality</th><th>Joined</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for u in page_obj %}
+                <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td class="fw-semibold">{{ u.get_full_name|default:"—" }}</td>
+                    <td class="text-muted small">@{{ u.username }}</td>
+                    <td><span class="badge {% if u.role == 'ADMIN' %}bg-dark{% elif u.role == 'SELLER' %}badge-status-pending{% else %}badge-status-active{% endif %}">{{ u.get_role_display }}</span></td>
+                    <td class="small">{{ u.email|default:"—" }}</td>
+                    <td class="small">{{ u.phone|default:"—" }}</td>
+                    <td class="small">{{ u.locality|default:"—" }}</td>
+                    <td class="small text-muted">{{ u.date_joined|date:"d M Y" }}</td>
+                    <td>{% if u.is_active %}<span class="badge badge-status-active">Active</span>{% else %}<span class="badge badge-status-inactive">Inactive</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center py-3 text-muted">No users found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" with page_obj=page_obj %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Payments Report – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-credit-card-2-back-fill text-orange me-2"></i>Payment Report</h2>
+        <p class="page-subtitle">All payment transactions on the platform</p>
+    </div>
+    <a href="?export=csv{% if current_status %}&status={{ current_status }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="?" class="btn btn-sm {% if not current_status %}btn-orange{% else %}btn-outline-secondary{% endif %}">All</a>
+    <a href="?status=SUCCESS" class="btn btn-sm {% if current_status == 'SUCCESS' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Success</a>
+    <a href="?status=PENDING" class="btn btn-sm {% if current_status == 'PENDING' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Pending</a>
+    <a href="?status=FAILED" class="btn btn-sm {% if current_status == 'FAILED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Failed</a>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr><th>Txn ID</th><th>Material</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                {% for p in page_obj %}
+                <tr>
+                    <td class="text-muted" style="font-size:.75rem;font-family:monospace;">{{ p.transaction_id|truncatechars:14 }}</td>
+                    <td class="fw-semibold small">{{ p.reservation.material.name }}</td>
+                    <td class="small">{{ p.customer.get_full_name|default:p.customer.username }}</td>
+                    <td class="fw-semibold text-orange">₹{{ p.amount|floatformat:2 }}</td>
+                    <td class="small">{{ p.get_method_display }}</td>
+                    <td>
+                        {% if p.status == 'SUCCESS' %}<span class="badge badge-status-success">Success</span>
+                        {% elif p.status == 'PENDING' %}<span class="badge badge-status-pending">Pending</span>
+                        {% elif p.status == 'FAILED' %}<span class="badge badge-status-failed">Failed</span>
+                        {% else %}<span class="badge text-bg-secondary">{{ p.get_status_display }}</span>{% endif %}
+                    </td>
+                    <td class="text-muted small">{{ p.paid_at|date:"d M Y, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center py-3 text-muted">No payments found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

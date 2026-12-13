@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Offer Negotiation – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-chat-square-text-fill text-orange me-2"></i>Offer Negotiation</h2>
+        <p class="page-subtitle">Offer #{{ offer.pk }} &mdash; {{ offer.material.name }}</p>
+    </div>
+    <a href="{% if request.user.role == 'SELLER' %}{% url 'offers:list_seller' %}{% else %}{% url 'offers:list_customer' %}{% endif %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Offers
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Price Summary -->
+    <div class="col-lg-4">
+        <div class="bc-card p-4 mb-4">
+            <div class="fw-bold mb-3"><i class="bi bi-bricks text-orange me-2"></i>Material</div>
+            {% with offer.material.images.first as thumb %}
+            {% if thumb %}
+            <img src="{{ thumb.image.url }}" class="rounded w-100 mb-3" style="height:140px;object-fit:cover;">
+            {% endif %}
+            {% endwith %}
+            <h6 class="fw-bold">{{ offer.material.name }}</h6>
+            <div class="text-muted small mb-2"><i class="bi bi-geo-alt-fill text-orange me-1"></i>{{ offer.material.location }}</div>
+        </div>
+
+        <!-- Price comparison -->
+        <div class="bc-card p-4 mb-4">
+            <div class="fw-bold mb-3"><i class="bi bi-currency-rupee text-orange me-2"></i>Price Breakdown</div>
+            <div class="d-flex flex-column gap-2">
+                <div class="p-3 rounded" style="background:#f8f9fa;">
+                    <div class="text-muted small">Listed Price</div>
+                    <div class="fw-bold">₹{{ offer.material.price_per_unit }} / {{ offer.material.get_unit_display }}</div>
+                </div>
+                <div class="p-3 rounded" style="background:var(--bc-orange-l);">
+                    <div class="text-muted small">Buyer's Offer</div>
+                    <div class="fw-bold text-orange">₹{{ offer.offered_price }} / {{ offer.material.get_unit_display }}</div>
+                </div>
+                {% if offer.counter_price %}
+                <div class="p-3 rounded" style="background:#dbeafe;">
+                    <div class="text-muted small">Seller's Counter</div>
+                    <div class="fw-bold" style="color:#1d4ed8;">₹{{ offer.counter_price }} / {{ offer.material.get_unit_display }}</div>
+                </div>
+                {% endif %}
+                {% if offer.status == 'ACCEPTED' %}
+                <div class="p-3 rounded" style="background:#dcfce7;">
+                    <div class="text-muted small">Final Agreed Price</div>
+                    <div class="fw-bold text-success">₹{{ offer.final_price }} / {{ offer.material.get_unit_display }}</div>
+                </div>
+                {% endif %}
+            </div>
+            <hr>
+            <div class="text-muted small">Quantity: <strong>{{ offer.quantity }} {{ offer.material.get_unit_display }}</strong></div>
+            <div class="text-muted small mt-1">Total Agreed Value: <strong class="text-orange">₹{{ offer.total_final_amount|floatformat:2 }}</strong></div>
+        </div>
+
+        <!-- Status badge -->
+        <div class="bc-card p-4 text-center">
+            <div class="text-muted small mb-2 fw-semibold">Offer Status</div>
+            {% if offer.status == 'PENDING' %}<span class="badge badge-status-pending px-3 py-2 fs-6">⏳ Pending Seller Review</span>
+            {% elif offer.status == 'COUNTERED' %}<span class="badge badge-status-countered px-3 py-2 fs-6">🔄 Counter-Offer Active</span>
+            {% elif offer.status == 'ACCEPTED' %}<span class="badge badge-status-accepted px-3 py-2 fs-6">✅ Offer Accepted</span>
+            {% elif offer.status == 'REJECTED' %}<span class="badge badge-status-rejected px-3 py-2 fs-6">❌ Offer Declined</span>
+            {% else %}<span class="badge badge-status-expired px-3 py-2 fs-6">⌛ Expired</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- Right: Negotiation Timeline + Actions -->
+    <div class="col-lg-8">
+        <!-- Timeline -->
+        <div class="bc-card p-4 mb-4">
+            <div class="fw-bold mb-4"><i class="bi bi-clock-history text-orange me-2"></i>Negotiation History</div>
+
+            <div class="offer-timeline">
+                <!-- Buyer Initial offer -->
+                <div class="offer-event">
+                    <div class="offer-event-bubble buyer-bubble">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge bg-primary badge-sm mb-1">🛒 Buyer Offer</span>
+                                <div class="fw-semibold">{{ offer.buyer.get_full_name|default:offer.buyer.username }}</div>
+                            </div>
+                            <small class="text-muted">{{ offer.created_at|date:"d M Y, H:i" }}</small>
+                        </div>
+                        <hr class="my-2">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="text-muted small">Offered Price</div>
+                                <div class="fw-bold text-orange">₹{{ offer.offered_price }} / {{ offer.material.get_unit_display }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">Quantity</div>
+                                <div class="fw-bold">{{ offer.quantity }} {{ offer.material.get_unit_display }}</div>
+                            </div>
+                        </div>
+                        {% if offer.message %}
+                        <div class="mt-2 p-2 rounded" style="background:#f0f4ff;">
+                            <div class="text-muted small"><i class="bi bi-chat-left-quote-fill me-1"></i>{{ offer.message }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Seller Counter offer if exists -->
+                {% if offer.counter_price %}
+                <div class="offer-event">
+                    <div class="offer-event-bubble seller-bubble">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge badge-status-pending mb-1">🏪 Seller Counter-Offer</span>
+                                <div class="fw-semibold">{{ offer.seller.get_full_name|default:offer.seller.username }}</div>
+                            </div>
+                            <small class="text-muted">{{ offer.updated_at|date:"d M Y, H:i" }}</small>
+                        </div>
+                        <hr class="my-2">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="text-muted small">Counter Price</div>
+                                <div class="fw-bold text-orange">₹{{ offer.counter_price }} / {{ offer.material.get_unit_display }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">Quantity</div>
+                                <div class="fw-bold">{{ offer.quantity }} {{ offer.material.get_unit_display }}</div>
+                            </div>
+                        </div>
+                        {% if offer.seller_message %}
+                        <div class="mt-2 p-2 rounded" style="background:#fff8f0;">
+                            <div class="text-muted small"><i class="bi bi-chat-left-quote-fill me-1"></i>{{ offer.seller_message }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Final status message -->
+                {% if offer.status == 'ACCEPTED' %}
+                <div class="offer-event">
+                    <div class="offer-event-bubble system-bubble">
+                        <span class="badge badge-status-accepted"><i class="bi bi-check-circle-fill me-1"></i>Offer Accepted</span>
+                        <div class="text-muted small mt-1">Final agreed price: <strong>₹{{ offer.final_price }} / {{ offer.material.get_unit_display }}</strong></div>
+                    </div>
+                </div>
+                {% elif offer.status == 'REJECTED' %}
+                <div class="offer-event">
+                    <div class="offer-event-bubble system-bubble">
+                        <span class="badge badge-status-rejected"><i class="bi bi-x-circle-fill me-1"></i>Offer Declined</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Seller Actions (Accept, Counter, Reject) -->
+        {% if request.user.role == 'SELLER' and offer.status == 'PENDING' %}
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-3"><i class="bi bi-lightning-fill text-orange me-2"></i>Seller Decision</div>
+            
+            <form method="post" action="{% url 'offers:respond' offer.pk %}" novalidate class="mb-3">
+                {% csrf_token %}
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Counter Price (₹) <span class="text-muted fw-normal">(only if countering)</span></label>
+                        {{ counter_form.counter_price }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Message to Customer <span class="text-muted fw-normal">(optional)</span></label>
+                        {{ counter_form.seller_message }}
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" name="action" value="accept" class="btn btn-success"
+                            onclick="return confirm('Accept this offer at ₹{{ offer.offered_price }}/{{ offer.material.get_unit_display }}?');">
+                        <i class="bi bi-check2-circle me-1"></i>Accept Offer (₹{{ offer.offered_price }})
+                    </button>
+                    <button type="submit" name="action" value="counter" class="btn btn-primary">
+                        <i class="bi bi-arrow-left-right me-1"></i>Send Counter Offer
+                    </button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger"
+                            onclick="return confirm('Decline this offer?');">
+                        <i class="bi bi-x-circle me-1"></i>Decline Offer
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Customer Actions on Counter Offer -->
+        {% if request.user.role == 'CUSTOMER' and offer.status == 'COUNTERED' %}
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-3"><i class="bi bi-lightning-fill text-orange me-2"></i>Respond to Counter Offer</div>
+            <div class="alert alert-info mb-3">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                The seller countered with <strong>₹{{ offer.counter_price }} / {{ offer.material.get_unit_display }}</strong>.
+                Total amount: <strong>₹{{ offer.total_final_amount|floatformat:2 }}</strong>.
+            </div>
+            <form method="post" action="{% url 'offers:customer_respond' offer.pk %}" novalidate>
+                {% csrf_token %}
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" name="action" value="accept_counter" class="btn btn-success"
+                            onclick="return confirm('Accept counter price of ₹{{ offer.counter_price }}?');">
+                        <i class="bi bi-check2-circle me-1"></i>Accept Counter (₹{{ offer.counter_price }})
+                    </button>
+                    <button type="submit" name="action" value="reject_counter" class="btn btn-danger"
+                            onclick="return confirm('Decline this counter offer?');">
+                        <i class="bi bi-x-circle me-1"></i>Decline Counter
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Offer Accepted - Customer Reservation CTA -->
+        {% if offer.status == 'ACCEPTED' and request.user.role == 'CUSTOMER' %}
+        <div class="bc-card p-4">
+            <div class="alert alert-success mb-3">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                <strong>Offer Accepted!</strong> You can now reserve {{ offer.quantity }} {{ offer.material.get_unit_display }} at ₹{{ offer.final_price }} / unit.
+            </div>
+            {% if not has_reservation %}
+            <form method="post" action="{% url 'reservations:create' offer.pk %}">
+                {% csrf_token %}<button class="btn btn-orange">Proceed to payment</button>
+            </form>
+            {% else %}
+            <span class="text-success small fw-semibold"><i class="bi bi-check2-circle me-1"></i><a href="{% url 'reservations:detail' offer.reservation.pk %}">View order and payment status</a></span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

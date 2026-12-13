@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Reserve Material – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-calendar2-check-fill text-orange me-2"></i>Reserve Material</h2>
+        <p class="page-subtitle">Confirm your reservation at the agreed price</p>
+    </div>
+    <a href="{% url 'offers:detail' offer.pk %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Offer
+    </a>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <!-- Reservation Summary -->
+    <div class="col-lg-5">
+        <div class="bc-card p-4 mb-4">
+            <div class="fw-bold mb-3"><i class="bi bi-bricks text-orange me-2"></i>Material Summary</div>
+            {% with offer.material.images.first as thumb %}
+            {% if thumb %}
+            <img src="{{ thumb.image.url }}" class="rounded w-100 mb-3" style="height:160px;object-fit:cover;" alt="{{ offer.material.name }}">
+            {% endif %}
+            {% endwith %}
+            <h6 class="fw-bold">{{ offer.material.name }}</h6>
+            <div class="text-muted small mb-3"><i class="bi bi-geo-alt-fill text-orange me-1"></i>{{ offer.material.location }}</div>
+
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="p-2 rounded text-center" style="background:var(--bc-bg);">
+                        <div class="text-muted small">Agreed Price</div>
+                        <div class="fw-bold text-orange">₹{{ offer.final_price }}</div>
+                        <div class="text-muted" style="font-size:.7rem;">/ {{ offer.material.get_unit_display }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2 rounded text-center" style="background:var(--bc-bg);">
+                        <div class="text-muted small">Quantity</div>
+                        <div class="fw-bold">{{ offer.quantity }}</div>
+                        <div class="text-muted" style="font-size:.7rem;">{{ offer.material.get_unit_display }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Total Amount:</span>
+                <span class="fw-bold text-orange" style="font-size:1.3rem;">₹{{ total_amount|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        <!-- 48h Countdown Info -->
+        <div class="bc-card p-4" style="border-left:4px solid var(--bc-orange);">
+            <div class="fw-bold mb-2 text-orange"><i class="bi bi-clock-fill me-2"></i>Reservation Window</div>
+            <p class="text-muted small mb-2">Your reservation will expire in <strong>48 hours</strong> if payment is not completed.</p>
+            <ul class="list-unstyled small text-muted mb-0">
+                <li class="mb-1"><i class="bi bi-check2-circle text-success me-1"></i>Stock will be held for you</li>
+                <li class="mb-1"><i class="bi bi-check2-circle text-success me-1"></i>Complete payment before expiry</li>
+                <li><i class="bi bi-info-circle text-warning me-1"></i>Cancellation returns stock automatically</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Confirm Form -->
+    <div class="col-lg-5">
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-4"><i class="bi bi-shield-check-fill text-orange me-2"></i>Confirm Reservation</div>
+
+            <div class="p-3 rounded mb-4" style="background:#dcfce7; border:1px solid #bbf7d0;">
+                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                <strong>Offer Accepted!</strong> You are reserving at the agreed price.
+            </div>
+
+            <form method="post" action="{% url 'reservations:create' offer.pk %}">
+                {% csrf_token %}
+                <div class="p-3 rounded mb-4" style="background:var(--bc-bg); border:1px solid var(--bc-border);">
+                    <div class="row g-2 text-center">
+                        <div class="col-4">
+                            <div class="text-muted small">Price/Unit</div>
+                            <div class="fw-bold text-orange">₹{{ offer.final_price }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Quantity</div>
+                            <div class="fw-bold">{{ offer.quantity }} {{ offer.material.get_unit_display }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Total</div>
+                            <div class="fw-bold text-success">₹{{ total_amount|floatformat:2 }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="termsCheck" required>
+                    <label class="form-check-label small" for="termsCheck">
+                        I agree to the reservation terms. I will complete payment within 48 hours or the reservation will be cancelled and stock returned.
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-orange w-100 py-2"
+                        onclick="return confirm('Confirm reservation for ₹{{ total_amount|floatformat:2 }}?');">
+                    <i class="bi bi-calendar2-check-fill me-2"></i>Confirm & Reserve
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

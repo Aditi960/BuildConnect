@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Review order · BuildConnect{% endblock %}
+{% block content %}
+<div class="order-flow"><a href="{% url 'materials:detail' material.pk %}">← Back to listing</a>
+<h1>Review your order</h1><section class="bc-card order-panel"><h2>{{ material.name }}</h2>
+<p>{{ quantity }} {{ material.get_unit_display }} at ₹{{ material.price_per_unit }} per unit</p>
+<p>Pickup in {{ material.location }} · Sold by {{ material.seller.get_full_name|default:material.seller.username }}</p>
+<p><strong>Total ₹{{ total|floatformat:2 }}</strong></p>
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+<button class="btn btn-orange">Confirm and continue to payment</button></form></section></div>
+{% endblock %}

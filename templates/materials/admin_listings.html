@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}All Listings – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-bricks text-orange me-2"></i>All Listings</h2>
+        <p class="page-subtitle">Monitor and manage all material listings across the platform</p>
+    </div>
+</div>
+
+<!-- Filter bar -->
+<div class="bc-card mb-4">
+    <form method="get" class="d-flex flex-wrap gap-2 p-3 align-items-end">
+        <div>
+            <label class="form-label small mb-1">Search</label>
+            <input type="text" name="q" value="{{ request.GET.q }}" class="form-control form-control-sm" placeholder="Name or location…" style="width:200px;">
+        </div>
+        <div>
+            <label class="form-label small mb-1">Status</label>
+            <select name="status" class="form-select form-select-sm" style="width:140px;">
+                <option value="">All Status</option>
+                <option value="ACTIVE" {% if request.GET.status == 'ACTIVE' %}selected{% endif %}>Active</option>
+                <option value="INACTIVE" {% if request.GET.status == 'INACTIVE' %}selected{% endif %}>Inactive</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-orange">Filter</button>
+        <a href="{% url 'materials:admin_all_listings' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </form>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr>
+                    <th>Material</th>
+                    <th>Seller</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Listed</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in materials %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% with m.images.first as thumb %}
+                            {% if thumb %}
+                            <img src="{{ thumb.image.url }}" class="rounded" style="width:40px;height:40px;object-fit:cover;">
+                            {% else %}
+                            <div class="rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:#f1f3f5;">
+                                <i class="bi bi-bricks text-muted small"></i>
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                            <div>
+                                <a href="{% url 'materials:detail' m.pk %}" class="fw-semibold text-dark" style="font-size:.875rem;">{{ m.name }}</a>
+                                <div class="text-muted" style="font-size:.75rem;"><i class="bi bi-geo-alt-fill"></i> {{ m.location }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="small">{{ m.seller.get_full_name|default:m.seller.username }}</td>
+                    <td>{% if m.category %}<span class="badge" style="background:var(--bc-orange-l);color:var(--bc-orange);">{{ m.category.icon }} {{ m.category.name }}</span>{% else %}—{% endif %}</td>
+                    <td class="fw-semibold text-orange small">₹{{ m.price_per_unit }}/{{ m.get_unit_display }}</td>
+                    <td class="small"><strong class="text-success">{{ m.available_qty }}</strong> avail / {{ m.quantity }} total</td>
+                    <td>
+                        {% if m.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>
+                        {% else %}<span class="badge badge-status-inactive">Inactive</span>{% endif %}
+                    </td>
+                    <td class="text-muted small">{{ m.created_at|date:"d M Y" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'materials:admin_toggle_listing' m.pk %}" class="d-inline"
+                              onsubmit="return confirm('Toggle listing status?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if m.status == 'ACTIVE' %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                {% if m.status == 'ACTIVE' %}<i class="bi bi-pause-fill me-1"></i>Deactivate
+                                {% else %}<i class="bi bi-play-fill me-1"></i>Activate{% endif %}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No listings found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

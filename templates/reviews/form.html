@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Write a Review – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-star-fill text-orange me-2"></i>Rate & Review</h2>
+        <p class="page-subtitle">Share your experience with this seller</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="bc-card p-4">
+            <!-- Seller info -->
+            <div class="d-flex align-items-center gap-3 mb-4 p-3 rounded" style="background:var(--bc-bg);">
+                <div class="profile-avatar" style="width:50px;height:50px;font-size:1.2rem;">
+                    {{ transaction.reservation.material.seller.first_name|first|upper|default:transaction.reservation.material.seller.username|first|upper }}
+                </div>
+                <div>
+                    <div class="fw-bold">{{ transaction.reservation.material.seller.get_full_name|default:transaction.reservation.material.seller.username }}</div>
+                    <div class="text-muted small">Seller for: {{ transaction.reservation.material.name }}</div>
+                </div>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <!-- Star Rating -->
+                <div class="mb-4">
+                    <label class="form-label">Your Rating <span class="text-danger">*</span></label>
+                    <div class="star-rating-input" id="starRating">
+                        <i class="bi bi-star-fill" data-val="1"></i>
+                        <i class="bi bi-star-fill" data-val="2"></i>
+                        <i class="bi bi-star-fill" data-val="3"></i>
+                        <i class="bi bi-star-fill" data-val="4"></i>
+                        <i class="bi bi-star-fill" data-val="5"></i>
+                    </div>
+                    <input type="hidden" name="rating" id="ratingInput" value="{{ form.rating.value|default:'5' }}" required>
+                    <div class="text-muted small mt-1" id="ratingLabel">5 stars – Excellent</div>
+                    {% if form.rating.errors %}<div class="text-danger small mt-1">{{ form.rating.errors.0 }}</div>{% endif %}
+                </div>
+
+                <!-- Comment -->
+                <div class="mb-4">
+                    <label class="form-label">Your Review <span class="text-danger">*</span></label>
+                    {{ form.comment }}
+                    <div class="form-text">Share your experience: quality of material, communication, accuracy of description.</div>
+                    {% if form.comment.errors %}<div class="text-danger small mt-1">{{ form.comment.errors.0 }}</div>{% endif %}
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-orange">
+                        <i class="bi bi-send-fill me-1"></i>Submit Review
+                    </button>
+                    <a href="{% url 'payments:history' %}" class="btn btn-outline-secondary">Skip</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const stars = document.querySelectorAll('#starRating i');
+    const ratingInput = document.getElementById('ratingInput');
+    const ratingLabel = document.getElementById('ratingLabel');
+    const labels = ['', '1 star – Poor', '2 stars – Fair', '3 stars – Good', '4 stars – Very Good', '5 stars – Excellent'];
+
+    function setRating(val) {
+        ratingInput.value = val;
+        ratingLabel.textContent = labels[val];
+        stars.forEach((s, i) => {
+            s.classList.toggle('selected', i < val);
+        });
+    }
+
+    stars.forEach(star => {
+        star.addEventListener('mouseover', function() {
+            const v = parseInt(this.getAttribute('data-val'));
+            stars.forEach((s, i) => s.classList.toggle('selected', i < v));
+        });
+        star.addEventListener('click', function() {
+            setRating(parseInt(this.getAttribute('data-val')));
+        });
+    });
+
+    document.getElementById('starRating').addEventListener('mouseleave', function() {
+        setRating(parseInt(ratingInput.value) || 5);
+    });
+
+    setRating(parseInt(ratingInput.value) || 5);
+})();
+</script>
+{% endblock %}

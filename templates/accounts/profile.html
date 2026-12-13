@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}My Profile – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-person-circle text-orange me-2"></i>My Profile</h2>
+        <p class="page-subtitle">Manage your account details and preferences</p>
+    </div>
+    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-orange">
+        <i class="bi bi-pencil-fill me-1"></i> Edit Profile
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Avatar & quick info -->
+    <div class="col-lg-4">
+        <div class="bc-card p-4 text-center">
+            <div class="profile-avatar mx-auto mb-3">
+                {{ user.first_name|first|upper|default:user.username|first|upper }}
+            </div>
+            <h5 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h5>
+            <span class="badge px-3 py-1 mb-3
+                {% if user.role == 'ADMIN' %}bg-dark
+                {% elif user.role == 'SELLER' %}badge-status-pending
+                {% else %}badge-status-active{% endif %}">
+                {% if user.role == 'ADMIN' %}🛡️ Administrator
+                {% elif user.role == 'SELLER' %}🏪 Seller
+                {% else %}🛒 Customer{% endif %}
+            </span>
+
+            <hr>
+            <div class="text-start">
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted small">
+                    <i class="bi bi-person-fill text-orange"></i>
+                    <span>@{{ user.username }}</span>
+                </div>
+                {% if user.email %}
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted small">
+                    <i class="bi bi-envelope-fill text-orange"></i>
+                    <span>{{ user.email }}</span>
+                </div>
+                {% endif %}
+                {% if user.phone %}
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted small">
+                    <i class="bi bi-telephone-fill text-orange"></i>
+                    <span>{{ user.phone }}</span>
+                </div>
+                {% endif %}
+                {% if user.locality %}
+                <div class="d-flex align-items-center gap-2 mb-2 text-muted small">
+                    <i class="bi bi-geo-alt-fill text-orange"></i>
+                    <span>{{ user.locality }}</span>
+                </div>
+                {% endif %}
+                <div class="d-flex align-items-center gap-2 text-muted small">
+                    <i class="bi bi-calendar3 text-orange"></i>
+                    <span>Joined {{ user.date_joined|date:"F Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Details & stats -->
+    <div class="col-lg-8">
+        <div class="bc-card p-4 mb-4">
+            <div class="bc-card-header border-0 pb-0 mb-3 px-0">
+                <span class="fw-bold"><i class="bi bi-info-circle-fill text-orange me-2"></i>Account Information</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Full Name</div>
+                        <div class="fw-semibold">{{ user.get_full_name|default:"—" }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Username</div>
+                        <div class="fw-semibold">{{ user.username }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Email</div>
+                        <div class="fw-semibold">{{ user.email|default:"Not set" }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Phone</div>
+                        <div class="fw-semibold">{{ user.phone|default:"Not set" }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Locality</div>
+                        <div class="fw-semibold">{{ user.locality|default:"Not set" }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded" style="background:var(--bc-bg);">
+                        <div class="text-muted small mb-1">Account Status</div>
+                        <div class="fw-semibold">
+                            {% if user.is_active %}
+                            <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Active</span>
+                            {% else %}
+                            <span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role-specific quick actions -->
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-3"><i class="bi bi-lightning-fill text-orange me-2"></i>Quick Actions</div>
+            <div class="quick-links-grid">
+                {% if user.role == 'SELLER' %}
+                <a href="{% url 'materials:seller_add_listing' %}" class="quick-link-btn">
+                    <i class="bi bi-plus-circle-fill"></i> Add Listing
+                </a>
+                <a href="{% url 'materials:seller_my_listings' %}" class="quick-link-btn">
+                    <i class="bi bi-grid-fill"></i> My Listings
+                </a>
+                <a href="{% url 'offers:list_seller' %}" class="quick-link-btn">
+                    <i class="bi bi-chat-square-text-fill"></i> Offers
+                </a>
+                <a href="{% url 'reservations:list_seller' %}" class="quick-link-btn">
+                    <i class="bi bi-calendar2-check-fill"></i> Reservations
+                </a>
+                {% elif user.role == 'CUSTOMER' %}
+                <a href="{% url 'materials:list' %}" class="quick-link-btn">
+                    <i class="bi bi-shop"></i> Browse
+                </a>
+                <a href="{% url 'offers:list_customer' %}" class="quick-link-btn">
+                    <i class="bi bi-chat-square-text-fill"></i> My Offers
+                </a>
+                <a href="{% url 'reservations:list_customer' %}" class="quick-link-btn">
+                    <i class="bi bi-calendar2-check-fill"></i> Reservations
+                </a>
+                <a href="{% url 'payments:history' %}" class="quick-link-btn">
+                    <i class="bi bi-credit-card"></i> Payments
+                </a>
+                {% else %}
+                <a href="{% url 'reports:admin_dashboard' %}" class="quick-link-btn">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+                <a href="{% url 'accounts:admin_users' %}" class="quick-link-btn">
+                    <i class="bi bi-people-fill"></i> Users
+                </a>
+                <a href="{% url 'materials:admin_all_listings' %}" class="quick-link-btn">
+                    <i class="bi bi-bricks"></i> Listings
+                </a>
+                <a href="/admin/" class="quick-link-btn" target="_blank">
+                    <i class="bi bi-wrench-adjustable"></i> Admin Panel
+                </a>
+                {% endif %}
+
+                <a href="{% url 'accounts:profile_edit' %}" class="quick-link-btn">
+                    <i class="bi bi-pencil-fill"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

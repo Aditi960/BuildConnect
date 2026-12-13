@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Checkout · BuildConnect{% endblock %}
+{% block content %}
+<div class="order-flow">
+<a href="{% url 'reservations:detail' reservation.pk %}">← Reservation #{{ reservation.pk }}</a>
+<h1>Checkout</h1>
+<section class="bc-card order-panel">
+<h2>{{ material.name }}</h2>
+<p>{{ reservation.quantity }} {{ material.get_unit_display }} at ₹{{ reservation.agreed_price }} per unit</p>
+<dl class="order-facts"><div><dt>Total due</dt><dd>₹{{ reservation.total_amount|floatformat:2 }}</dd></div>
+<div><dt>Stock held until</dt><dd>{{ reservation.expires_at|date:"d M Y, H:i T" }}</dd></div>
+<div><dt>Pickup location</dt><dd>{{ material.location }}</dd></div></dl>
+</section>
+<section class="bc-card order-panel">
+<form method="post" id="paymentForm">
+{% csrf_token %}
+{% if razorpay_configured and not online_started %}
+<fieldset><legend>Payment method</legend>
+<label><input type="radio" name="method" value="RAZORPAY" checked> Pay online with Razorpay</label>
+<label><input type="radio" name="method" value="CASH"> Cash on collection</label></fieldset>
+{% elif razorpay_configured or online_started %}
+<h2>Online checkout</h2><input type="hidden" name="method" value="RAZORPAY">
+{% else %}
+<h2>Cash on collection</h2><input type="hidden" name="method" value="CASH">
+{% endif %}
+<div id="rzp-error-box" role="alert" tabindex="-1" hidden><span id="rzp-error-msg"></span></div>
+{% if razorpay_configured %}
+<div id="online-panel"><p>Payment is confirmed after Razorpay captures it.</p>
+{% if razorpay_test_mode %}
+<p><strong>Test mode.</strong> If checkout offers UPI ID, enter <code>success@razorpay</code> to simulate a successful payment. Test QR codes cannot be paid with a UPI app. If UPI ID is unavailable, select Card or Netbanking and use Razorpay's test payment details.</p>
+<p><a href="https://razorpay.com/docs/payments/payments/test-card-details/" target="_blank" rel="noopener noreferrer">Razorpay test payment details</a></p>
+{% endif %}
+<button class="btn btn-orange" type="button" id="rzp-pay-btn">{% if online_started %}Resume online checkout{% else %}Pay ₹{{ reservation.total_amount|floatformat:2 }} with Razorpay{% endif %}</button></div>
+{% elif online_started %}<p>Online checkout is temporarily unavailable. Return to this reservation to check its status.</p>{% endif %}
+{% if not online_started %}
+<div id="cash-panel" {% if razorpay_configured %}hidden{% endif %}><p>Pay ₹{{ reservation.total_amount|floatformat:2 }} at pickup before the hold expires. The seller confirms collection and releases your receipt.</p>
+<button class="btn btn-orange" type="submit">Request cash on collection</button></div>
+{% endif %}
+</form></section></div>
+{% endblock %}
+{% block extra_js %}
+{% if razorpay_configured %}<script src="https://checkout.razorpay.com/v1/checkout.js"></script>{% endif %}
+<script>
+document.querySelectorAll('#paymentForm input[type=radio]').forEach(input => {
+    input.addEventListener('change', () => {
+        document.getElementById('online-panel').hidden = input.value !== 'RAZORPAY';
+        document.getElementById('cash-panel').hidden = input.value !== 'CASH';
+        document.getElementById('rzp-error-box').hidden = true;
+    });
+});
+(function () {
+    const payBtn = document.getElementById('rzp-pay-btn');
+    const errorBox = document.getElementById('rzp-error-box');
+    const errorMsg = document.getElementById('rzp-error-msg');
+    if (!payBtn) return;
+
+    function showError(msg) {
+        errorMsg.textContent = msg;
+        errorBox.hidden = false;
+        errorBox.focus();
+    }
+
+    function clearError() {
+        errorBox.hidden = true;
+        errorMsg.textContent = '';
+    }
+
+    function getCsrfToken() {
+        const input = document.querySelector('#paymentForm input[name="csrfmiddlewaretoken"]');
+        return input ? input.value : '';
+    }
+
+    function setLoading(loading) {
+        payBtn.disabled = loading;
+        payBtn.innerHTML = loading
+            ? '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Connecting to Razorpay…'
+            : '<i class="bi bi-lock-fill me-2"></i>Pay ₹{{ reservation.total_amount|floatformat:2 }} with Razorpay';
+    }
+
+    payBtn.addEventListener('click', async function () {
+        clearError();
+        if (typeof Razorpay === 'undefined') {
+            showError('Razorpay Checkout script could not be loaded. Check your internet connection.');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const orderResp = await fetch("{% url 'payments:razorpay_create_order' reservation.pk %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({}),
+            });
+
+            const orderData = await orderResp.json();
+            if (!orderResp.ok) {
+                if (orderData.redirect_url) {
+                    window.location.href = orderData.redirect_url;
+                    return;
+                }
+                showError(orderData.error || 'Could not initialize payment order.');
+                setLoading(false);
+                return;
+            }
+
+            const options = {
+                key: orderData.key_id,
+                amount: orderData.amount,
+                currency: orderData.currency,
+                name: 'BuildConnect',
+                description: orderData.description,
+                order_id: orderData.order_id,
+                prefill: orderData.prefill || {},
+                theme: { color: '#197542' },
+                modal: {
+                    backdropclose: false,
+                    ondismiss: function () {
+                        setLoading(false);
+                        showError('Checkout was closed. You can try again when you are ready.');
+                    },
+                },
+                handler: async function (response) {
+                    try {
+                        const verifyResp = await fetch("{% url 'payments:razorpay_verify' %}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCsrfToken(),
+                            },
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                            }),
+                        });
+                        const verifyData = await verifyResp.json();
+                        if (verifyResp.ok && verifyData.redirect_url) {
+                            window.location.href = verifyData.redirect_url;
+                        } else {
+                            showError(verifyData.error || 'Payment verification failed. Please contact support.');
+                            setLoading(false);
+                        }
+                    } catch (err) {
+                        showError('Network error while verifying payment.');
+                        setLoading(false);
+                    }
+                },
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function (failResponse) {
+                const reason = failResponse.error && failResponse.error.description
+                    ? failResponse.error.description
+                    : 'Payment failed. Please retry.';
+                showError(reason);
+                setLoading(false);
+            });
+
+            rzp.open();
+        } catch (err) {
+            showError('Unable to reach payment server. Please try again.');
+            setLoading(false);
+        }
+    });
+})();
+</script>
+{% endblock %}

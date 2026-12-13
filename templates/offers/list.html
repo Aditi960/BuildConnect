@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{% if view_mode == 'seller' %}Received Offers{% else %}My Offers{% endif %} – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>
+            <i class="bi bi-chat-square-text-fill text-orange me-2"></i>
+            {% if view_mode == 'seller' %}Received Offers{% else %}My Offers{% endif %}
+        </h2>
+        <p class="page-subtitle">{{ page_obj.paginator.count }} offer(s) total</p>
+    </div>
+</div>
+
+<!-- Status filter tabs -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="?" {% if not current_status %}aria-current="page"{% endif %} class="btn btn-sm {% if not current_status %}btn-orange{% else %}btn-outline-secondary{% endif %}">All</a>
+    <a href="?status=PENDING" {% if current_status == 'PENDING' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'PENDING' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Pending</a>
+    <a href="?status=COUNTERED" {% if current_status == 'COUNTERED' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'COUNTERED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Countered</a>
+    <a href="?status=ACCEPTED" {% if current_status == 'ACCEPTED' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'ACCEPTED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Accepted</a>
+    <a href="?status=REJECTED" {% if current_status == 'REJECTED' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'REJECTED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Rejected</a>
+    <a href="?status=EXPIRED" {% if current_status == 'EXPIRED' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'EXPIRED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Expired</a>
+</div>
+
+<div>
+<ul class="work-list">
+{% for offer in page_obj %}
+<li class="bc-card work-item">
+    <h3>{{ offer.material.name }}</h3>
+    <p class="work-state">{% if offer.status == 'PENDING' %}{% if view_mode == 'seller' %}Your reply needed{% else %}Awaiting seller’s reply{% endif %}
+        {% elif offer.status == 'COUNTERED' %}{% if view_mode == 'customer' %}Counteroffer needs your reply{% else %}Awaiting buyer’s reply{% endif %}
+        {% else %}{{ offer.get_status_display }}{% endif %}</p>
+    <p>{{ offer.quantity }} {{ offer.material.get_unit_display }} · offered ₹{{ offer.offered_price }} per unit · ₹{{ offer.total_offered_amount }} offered total
+    {% if offer.counter_price %}<br>Counteroffer: ₹{{ offer.counter_price }} per unit{% endif %}</p>
+    <p class="small">{% if view_mode == 'seller' %}Buyer: {{ offer.buyer.get_full_name|default:offer.buyer.username }}{% else %}Seller: {{ offer.seller.get_full_name|default:offer.seller.username }}{% endif %} · {{ offer.material.location }} · {{ offer.created_at|date:"d M Y" }}</p>
+    <div class="work-links"><a class="btn btn-orange" href="{% url 'offers:detail' offer.pk %}">{% if offer.status == 'PENDING' and view_mode == 'seller' %}Reply to offer{% elif offer.status == 'COUNTERED' and view_mode == 'customer' %}Review counteroffer{% else %}View offer{% endif %}<span class="visually-hidden"> for {{ offer.material.name }}, offer #{{ offer.pk }}</span></a>
+    <a href="{% url 'materials:detail' offer.material.pk %}">View listing</a></div>
+</li>
+{% empty %}<li>No offers found. {% if view_mode == 'customer' %}<a href="{% url 'materials:list' %}">Browse materials</a>{% endif %}</li>{% endfor %}
+</ul>
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top">
+        <nav>
+            <ul class="pagination justify-content-center mb-0 flex-wrap">
+                {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">&laquo;</a></li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}{% if current_status %}&status={{ current_status }}{% endif %}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}">&raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

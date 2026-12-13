@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-speedometer2 text-orange me-2"></i>My Dashboard</h2>
+        <p class="page-subtitle">Hello, {{ request.user.get_full_name|default:request.user.username }}! Here's your activity.</p>
+    </div>
+    <a href="{% url 'materials:list' %}" class="btn btn-orange">
+        <i class="bi bi-shop me-1"></i>Browse Materials
+    </a>
+</div>
+
+{% url 'offers:list_customer' as offer_list %}
+{% url 'reservations:list_customer' as reservation_list %}
+{% include 'reports/dashboard_actions.html' with reply_status='COUNTERED' %}
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon stat-icon-blue"><i class="bi bi-chat-square-text-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-label">Total Reservations</div>
+                <div class="stat-value">{{ total_res_count|default:"0" }}</div>
+                <div class="stat-sub">{{ active_res_count|default:"0" }} Active</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon stat-icon-purple"><i class="bi bi-calendar2-check-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-label">Active Reservations</div>
+                <div class="stat-value">{{ active_res_count|default:"0" }}</div>
+                <div class="stat-sub">Pending payment</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon stat-icon-green"><i class="bi bi-bag-check-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-label">Completed</div>
+                <div class="stat-value">{{ completed_res_count|default:"0" }}</div>
+                <div class="stat-sub">Fully paid purchases</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon stat-icon-orange"><i class="bi bi-currency-rupee"></i></div>
+            <div class="stat-info">
+                <div class="stat-label">Total Spent</div>
+                <div class="stat-value" style="font-size:1.4rem;">₹{{ total_spent|floatformat:0 }}</div>
+                <div class="stat-sub">Across all purchases</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Recent Reservations -->
+    <div class="col-lg-7">
+        <div class="bc-card">
+            <div class="bc-card-header">
+                <span><i class="bi bi-calendar2-check-fill text-orange me-2"></i>Recent Reservations</span>
+                <a href="{% url 'reservations:list_customer' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="bc-table">
+                    <thead>
+                        <tr><th>Material</th><th>Total</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for res in recent_reservations %}
+                        <tr>
+                            <td style="font-size:.8125rem;">
+                                <a href="{% url 'reservations:detail' res.pk %}" class="text-dark fw-semibold">{{ res.material.name }}</a>
+                                <div class="text-muted" style="font-size:.75rem;">{{ res.created_at|date:"d M Y" }}</div>
+                            </td>
+                            <td class="fw-semibold text-orange small">₹{{ res.total_amount|floatformat:0 }}</td>
+                            <td>
+                                {% if res.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>
+                                {% elif res.status == 'COMPLETED' %}<span class="badge badge-status-completed">Completed</span>
+                                {% elif res.status == 'CANCELLED' %}<span class="badge badge-status-cancelled">Cancelled</span>
+                                {% else %}<span class="badge badge-status-expired">Expired</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if res.status == 'ACTIVE' %}
+                                <a href="{% url 'payments:pay' res.pk %}" class="btn btn-sm btn-orange">Pay</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted small py-3">No reservations yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-5">
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-3"><i class="bi bi-lightning-fill text-orange me-2"></i>Quick Actions</div>
+            <div class="quick-links-grid">
+                <a href="{% url 'materials:list' %}" class="quick-link-btn"><i class="bi bi-shop"></i>Browse</a>
+                <a href="{% url 'offers:list_customer' %}" class="quick-link-btn"><i class="bi bi-chat-square-text-fill"></i>My Offers</a>
+                <a href="{% url 'reservations:list_customer' %}" class="quick-link-btn"><i class="bi bi-calendar2-check-fill"></i>Reservations</a>
+                <a href="{% url 'payments:history' %}" class="quick-link-btn"><i class="bi bi-credit-card"></i>Payments</a>
+                <a href="{% url 'accounts:profile' %}" class="quick-link-btn"><i class="bi bi-person-circle"></i>Profile</a>
+                <a href="{% url 'notifications:list' %}" class="quick-link-btn"><i class="bi bi-bell-fill"></i>Notifications</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

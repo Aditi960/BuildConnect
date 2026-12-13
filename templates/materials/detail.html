@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ material.name }} – BuildConnect{% endblock %}
+
+{% block content %}
+<!-- Top Header & Layout Switcher -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0" style="font-size:.85rem;">
+            <li class="breadcrumb-item"><a href="{% url 'materials:list' %}{% if request.GET %}{% querystring %}#listing-{{ material.pk }}{% endif %}" class="text-orange">Browse</a></li>
+            {% if material.category %}<li class="breadcrumb-item text-muted">{{ material.category.name }}</li>{% endif %}
+            <li class="breadcrumb-item active">{{ material.name|truncatechars:35 }}</li>
+        </ol>
+    </nav>
+
+</div>
+<!-- Screen 6: Gallery Layout (Hero Left Gallery + Rich Details Right) -->
+<div class="row g-4">
+    <!-- Left: Image Gallery -->
+    <div class="col-lg-6">
+        {% with images=material.images.all %}
+        {% if images %}
+        <div class="gallery-main mb-2" id="galleryMain">
+            <img src="{{ images.0.image.url }}" alt="{{ material.name }}" id="mainImg">
+        </div>
+        {% if images.count > 1 %}
+        <div class="gallery-thumbs">
+            {% for img in images %}
+            <div class="gallery-thumb {% if forloop.first %}active{% endif %}"
+                 onclick="switchThumb(this, '{{ img.image.url }}')">
+                <img src="{{ img.image.url }}" alt="Photo {{ forloop.counter }}">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="gallery-main d-flex align-items-center justify-content-center">
+            <i class="bi bi-bricks" style="font-size:5rem; color:#dee2e6;"></i>
+        </div>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Right: Details -->
+    <div class="col-lg-6">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            {% if material.category %}
+            <span class="badge px-2 py-1" style="background:var(--bc-orange-l);color:var(--bc-orange);">
+                {{ material.category.icon }} {{ material.category.name }}
+            </span>
+            {% endif %}
+            {% if material.condition == 'NEW' %}<span class="badge badge-cond-new">New</span>
+            {% elif material.condition == 'LIKE_NEW' %}<span class="badge badge-cond-likenew">Like New</span>
+            {% elif material.condition == 'USED' %}<span class="badge badge-cond-used">Used</span>
+            {% else %}<span class="badge badge-cond-damaged">Damaged-Usable</span>{% endif %}
+            {% if material.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>
+            {% else %}<span class="badge badge-status-inactive">Inactive</span>{% endif %}
+        </div>
+
+        <h2 class="fw-bold mb-1" style="color:var(--bc-charcoal);">{{ material.name }}</h2>
+
+        <div class="mb-3">
+            <span style="font-size:2rem; font-weight:800; color:var(--bc-orange);">₹{{ material.price_per_unit }}</span>
+            <span class="text-muted"> / {{ material.get_unit_display }}</span>
+        </div>
+
+        <p class="fw-semibold">{{ material.available_qty }} {{ material.get_unit_display }} available</p>
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {% if request.user.is_authenticated %}
+                {% if request.user.role == 'CUSTOMER' %}
+                    {% if material.status == 'ACTIVE' and material.available_qty > 0 %}
+                    <form method="get" action="{% url 'reservations:buy_now' material.pk %}" class="bc-card p-3 w-100">
+                        <strong>{{ material.get_pricing_display }}</strong>
+                        <label for="buy-quantity">Quantity ({{ material.get_unit_display }})</label>
+                        <input id="buy-quantity" class="form-control my-2" name="quantity" type="number" required min="1" max="{{ material.available_qty }}" value="1" data-price="{{ material.price_per_unit }}">
+                        <p>Total <output for="buy-quantity" id="buy-total">₹{{ material.price_per_unit }}</output></p>
+                        <button class="btn btn-orange" type="submit">Buy now</button>
+                    </form>
+                    {% if material.pricing == 'negotiable' %}<a href="{% url 'offers:submit' material.pk %}" class="btn btn-outline-secondary flex-grow-1">
+                        <i class="bi bi-chat-square-text-fill me-1"></i>Make an Offer
+                    </a>{% endif %}
+                    {% else %}
+                    <button class="btn btn-secondary flex-grow-1" disabled>
+                        <i class="bi bi-x-circle me-1"></i>Not Available
+                    </button>
+                    {% endif %}
+                    <button aria-label="Compare material" class="btn btn-outline-secondary compare-btn-detail" data-id="{{ material.pk }}" data-name="{{ material.name }}">
+                        <i class="bi bi-layout-split"></i>
+                    </button>
+                {% elif request.user.role == 'SELLER' and request.user == material.seller %}
+                    <a href="{% url 'materials:seller_edit_listing' material.pk %}" class="btn btn-orange">
+                        <i class="bi bi-pencil-fill me-1"></i>Edit Listing
+                    </a>
+                {% endif %}
+            {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-orange">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Log in to buy
+            </a>
+            {% endif %}
+            <a href="{% url 'materials:list' %}{% if request.GET %}{% querystring %}#listing-{{ material.pk }}{% endif %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+        </div>        <!-- Key attributes -->
+        <div class="bc-card p-3 mb-3">
+            <div class="row g-2">
+                <div class="col-6">
+                    <div class="text-muted small">Pickup location</div>
+                    <div class="fw-semibold small">{{ material.location }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted small">Unit</div>
+                    <div class="fw-semibold small">{{ material.get_unit_display }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted small">Seller</div>
+                    <div class="fw-semibold small"><a href="{% url 'materials:seller_store' material.seller_id %}">{{ material.seller.get_full_name|default:material.seller.username }}</a></div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted small">Listed on</div>
+                    <div class="fw-semibold small">{{ material.created_at|date:"d M Y" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Description -->
+        {% if material.description %}
+        <div class="bc-card p-3 mb-3">
+            <div class="text-muted small mb-1 fw-semibold">Description</div>
+            <p class="mb-0 small" style="line-height:1.6;">{{ material.description }}</p>
+        </div>
+        {% endif %}
+
+
+    </div>
+</div>
+
+<script>
+const quantity = document.getElementById('buy-quantity');
+quantity?.addEventListener('input', () => {
+    document.getElementById('buy-total').value = quantity.validity.valid
+        ? new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(quantity.valueAsNumber * Number(quantity.dataset.price))
+        : '—';
+});
+function switchThumb(el, src) {
+    document.getElementById('mainImg').src = src;
+    document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+
+/* Compare button integration */
+(function() {
+    const btn = document.querySelector('.compare-btn-detail');
+    if (!btn) return;
+    const KEY = 'bc_compare_ids';
+    function getIds() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { return []; } }
+    btn.addEventListener('click', function() {
+        const id = this.getAttribute('data-id');
+        let ids = getIds();
+        if (ids.includes(id)) {
+            ids = ids.filter(x => x !== id);
+            this.innerHTML = '<i class="bi bi-layout-split"></i>';
+        } else {
+            if (ids.length >= 3) { alert('You can compare up to 3 items at a time.'); return; }
+            ids.push(id);
+            this.innerHTML = '<i class="bi bi-check2 me-1"></i>Added';
+        }
+        localStorage.setItem(KEY, JSON.stringify(ids));
+    });
+    const ids = getIds();
+    if (ids.includes(btn.getAttribute('data-id'))) btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Added';
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Payment Confirmation – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+    <div>
+        <h2><i class="bi bi-receipt text-orange me-2"></i>Payment Receipt</h2>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer-fill me-1"></i>Print Receipt
+        </button>
+        <a href="{% url 'payments:history' %}" class="btn btn-orange">
+            <i class="bi bi-credit-card-fill me-1"></i>Payment History
+        </a>
+    </div>
+</div>
+
+<div class="receipt-card mt-2">
+    <!-- Receipt Header -->
+    <div class="receipt-header">
+        <div class="fw-bold mb-1" style="font-size:1.1rem;"><img src="{% static 'img/buildconnect-mark.png' %}" width="34" height="34" alt=""> BuildConnect</div>
+        <div class="small opacity-75">Marketplace for Construction Materials</div>
+    </div>
+
+    <!-- Success Icon -->
+    <div class="px-4 pb-4">
+        <div class="receipt-success-icon">
+            {% if payment.status == 'SUCCESS' %}
+            <i class="bi bi-check2-circle" style="color:#16a34a;"></i>
+            {% elif payment.status == 'FAILED' %}
+            <i class="bi bi-x-circle" style="color:#dc2626;"></i>
+            {% else %}
+            <i class="bi bi-clock" style="color:#d97706;"></i>
+            {% endif %}
+        </div>
+
+        <div class="text-center mb-4">
+            {% if payment.status == 'SUCCESS' %}
+            <h5 class="fw-bold text-success mb-1">Payment Successful!</h5>
+            <p class="text-muted small">Your payment has been processed successfully.</p>
+            {% elif payment.status == 'FAILED' %}
+            <h5 class="fw-bold text-danger mb-1">Payment Failed</h5>
+            <p class="text-muted small">Your payment could not be processed. Please try again.</p>
+            {% else %}
+            <h5 class="fw-bold text-warning mb-1">Payment Pending</h5>
+            <p class="text-muted small">Your payment is being processed.</p>
+            {% endif %}
+        </div>
+
+        <!-- Transaction Details Table -->
+        <div class="table-responsive mb-4">
+            <table class="table table-sm mb-0" style="font-size:.875rem;">
+                <tbody>
+                    <tr>
+                        <td class="text-muted border-0">Transaction ID</td>
+                        <td class="fw-semibold border-0 text-end" style="font-family:monospace;font-size:.8rem;">{{ payment.transaction_id }}</td>
+                    </tr>
+                    {% if payment.razorpay_payment_id %}
+                    <tr>
+                        <td class="text-muted">Razorpay Payment ID</td>
+                        <td class="fw-semibold text-end" style="font-family:monospace;font-size:.8rem;">{{ payment.razorpay_payment_id }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if payment.razorpay_order_id %}
+                    <tr>
+                        <td class="text-muted">Razorpay Order ID</td>
+                        <td class="text-muted text-end" style="font-family:monospace;font-size:.8rem;">{{ payment.razorpay_order_id }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <td class="text-muted">Material</td>
+                        <td class="fw-semibold text-end">{{ payment.reservation.material.name }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Seller</td>
+                        <td class="text-end">{{ payment.reservation.material.seller.get_full_name|default:payment.reservation.material.seller.username }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Quantity</td>
+                        <td class="text-end">{{ payment.reservation.quantity }} {{ payment.reservation.material.get_unit_display }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Price/Unit</td>
+                        <td class="text-end">₹{{ payment.reservation.agreed_price }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Payment Method</td>
+                        <td class="text-end">{{ payment.get_method_display }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Date</td>
+                        <td class="text-end">{{ payment.paid_at|default:payment.created_at|date:"d M Y, H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Status</td>
+                        <td class="text-end">
+                            {% if payment.status == 'SUCCESS' %}<span class="badge badge-status-success">Success</span>
+                            {% elif payment.status == 'FAILED' %}<span class="badge badge-status-failed">Failed</span>
+                            {% else %}<span class="badge badge-status-pending">Pending</span>{% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr style="border-top:2px solid var(--bc-border);">
+                        <td class="fw-bold pt-2">Total Paid</td>
+                        <td class="fw-bold text-orange text-end pt-2" style="font-size:1.1rem;">₹{{ payment.amount|floatformat:2 }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="d-flex flex-column gap-2 no-print">
+            {% if payment.status == 'SUCCESS' and payment.transaction and request.user == payment.customer and not payment.transaction.review %}
+            <a href="{% url 'reviews:submit' payment.transaction.pk %}" class="btn btn-orange w-100">
+                <i class="bi bi-star-fill me-1"></i>Rate &amp; Review Seller
+            </a>
+            {% endif %}
+            <a href="{% url 'materials:list' %}" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-shop me-1"></i>Continue Shopping
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

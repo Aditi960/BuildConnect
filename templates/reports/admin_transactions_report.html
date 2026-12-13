@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Transactions Report – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-receipt-cutoff text-orange me-2"></i>Transactions Log</h2>
+        <p class="page-subtitle">Immutable completed transaction registry</p>
+    </div>
+    <a href="?export=csv" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr><th>#</th><th>Material</th><th>Buyer</th><th>Seller</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+                {% for txn in page_obj %}
+                <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td class="fw-semibold small">{{ txn.reservation.material.name }}</td>
+                    <td class="small">{{ txn.reservation.customer.get_full_name|default:txn.reservation.customer.username }}</td>
+                    <td class="small">{{ txn.reservation.material.seller.get_full_name|default:txn.reservation.material.seller.username }}</td>
+                    <td class="small">{{ txn.reservation.quantity }} {{ txn.reservation.material.get_unit_display }}</td>
+                    <td class="fw-semibold text-orange">₹{{ txn.amount|floatformat:2 }}</td>
+                    <td><span class="badge badge-status-completed">{{ txn.status }}</span></td>
+                    <td class="text-muted small">{{ txn.created_at|date:"d M Y, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center py-3 text-muted">No transactions yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

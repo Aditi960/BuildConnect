@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reservations Report – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-calendar2-check text-orange me-2"></i>Reservations Report</h2>
+        <p class="page-subtitle">All reservations across the platform</p>
+    </div>
+    <a href="?export=csv{% if current_status %}&status={{ current_status }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="?" class="btn btn-sm {% if not current_status %}btn-orange{% else %}btn-outline-secondary{% endif %}">All</a>
+    <a href="?status=ACTIVE" class="btn btn-sm {% if current_status == 'ACTIVE' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Active</a>
+    <a href="?status=COMPLETED" class="btn btn-sm {% if current_status == 'COMPLETED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Completed</a>
+    <a href="?status=CANCELLED" class="btn btn-sm {% if current_status == 'CANCELLED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Cancelled</a>
+    <a href="?status=EXPIRED" class="btn btn-sm {% if current_status == 'EXPIRED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Expired</a>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr><th>#</th><th>Material</th><th>Customer</th><th>Seller</th><th>Qty</th><th>Total</th><th>Status</th><th>Created</th><th>Expires</th></tr>
+            </thead>
+            <tbody>
+                {% for res in page_obj %}
+                <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td class="fw-semibold small">{{ res.material.name }}</td>
+                    <td class="small">{{ res.customer.get_full_name|default:res.customer.username }}</td>
+                    <td class="small">{{ res.material.seller.get_full_name|default:res.material.seller.username }}</td>
+                    <td class="small">{{ res.quantity }}</td>
+                    <td class="fw-semibold text-orange small">₹{{ res.total_amount|floatformat:2 }}</td>
+                    <td>
+                        {% if res.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>
+                        {% elif res.status == 'COMPLETED' %}<span class="badge badge-status-completed">Completed</span>
+                        {% elif res.status == 'CANCELLED' %}<span class="badge badge-status-cancelled">Cancelled</span>
+                        {% else %}<span class="badge badge-status-expired">Expired</span>{% endif %}
+                    </td>
+                    <td class="text-muted small">{{ res.created_at|date:"d M Y" }}</td>
+                    <td class="text-muted small">{{ res.expires_at|date:"d M Y, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center py-3 text-muted">No reservations found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

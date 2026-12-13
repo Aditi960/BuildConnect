@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Compare Materials – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-layout-split text-orange me-2"></i>Compare Materials</h2>
+        <p class="page-subtitle">Side-by-side comparison of up to 3 listings</p>
+    </div>
+    <a href="{% url 'materials:list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Browse
+    </a>
+</div>
+
+{% if materials %}
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table compare-table w-100">
+            <!-- Product images + name row -->
+            <thead>
+                <tr>
+                    <th class="text-start" style="width:170px;">Feature</th>
+                    {% for m in materials %}
+                    <th>
+                        {% with m.images.first as thumb %}
+                        {% if thumb %}
+                        <img src="{{ thumb.image.url }}" class="rounded mb-2" style="width:100%;max-width:160px;height:120px;object-fit:cover;" alt="{{ m.name }}">
+                        {% else %}
+                        <div class="rounded mb-2 d-flex align-items-center justify-content-center mx-auto"
+                             style="width:160px;height:120px;background:#f1f3f5;">
+                            <i class="bi bi-bricks" style="font-size:2.5rem;color:#dee2e6;"></i>
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                        <div class="fw-bold" style="font-size:.9rem;">{{ m.name }}</div>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="fw-semibold text-muted small">Price / Unit</td>
+                    {% for m in materials %}
+                    <td><span class="fw-bold text-orange" style="font-size:1.1rem;">₹{{ m.price_per_unit }}</span><br><small class="text-muted">per {{ m.get_unit_display }}</small></td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Category</td>
+                    {% for m in materials %}
+                    <td>{% if m.category %}<span class="badge" style="background:var(--bc-orange-l);color:var(--bc-orange);">{{ m.category.icon }} {{ m.category.name }}</span>{% else %}—{% endif %}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Condition</td>
+                    {% for m in materials %}
+                    <td>
+                        {% if m.condition == 'NEW' %}<span class="badge badge-cond-new">New</span>
+                        {% elif m.condition == 'LIKE_NEW' %}<span class="badge badge-cond-likenew">Like New</span>
+                        {% elif m.condition == 'USED' %}<span class="badge badge-cond-used">Used</span>
+                        {% else %}<span class="badge badge-cond-damaged">Damaged</span>{% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Available Qty</td>
+                    {% for m in materials %}
+                    <td><strong class="text-success">{{ m.available_qty }}</strong> {{ m.get_unit_display }}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Total Qty</td>
+                    {% for m in materials %}
+                    <td>{{ m.quantity }} {{ m.get_unit_display }}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Location</td>
+                    {% for m in materials %}
+                    <td><i class="bi bi-geo-alt-fill text-orange me-1"></i>{{ m.location }}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Seller</td>
+                    {% for m in materials %}
+                    <td>{{ m.seller.get_full_name|default:m.seller.username }}</td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Status</td>
+                    {% for m in materials %}
+                    <td>
+                        {% if m.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>
+                        {% else %}<span class="badge badge-status-inactive">Inactive</span>{% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                <tr>
+                    <td class="fw-semibold text-muted small">Listed On</td>
+                    {% for m in materials %}
+                    <td class="small text-muted">{{ m.created_at|date:"d M Y" }}</td>
+                    {% endfor %}
+                </tr>
+                <!-- Action row -->
+                <tr>
+                    <td></td>
+                    {% for m in materials %}
+                    <td>
+                        {% if request.user.role == 'CUSTOMER' and m.status == 'ACTIVE' and m.available_qty > 0 %}
+                        <a href="{% url 'offers:submit' m.pk %}" class="btn btn-orange btn-sm w-100">
+                            <i class="bi bi-chat-square-text-fill me-1"></i>Make Offer
+                        </a>
+                        {% else %}
+                        <a href="{% url 'materials:detail' m.pk %}" class="btn btn-outline-secondary btn-sm w-100">
+                            View Details
+                        </a>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-layout-split" style="font-size:4rem;color:#dee2e6;"></i>
+    <h4 class="mt-3 text-muted">No items to compare</h4>
+    <p class="text-muted">Go to Browse Materials and click the compare icon on listings.</p>
+    <a href="{% url 'materials:list' %}" class="btn btn-orange">Browse Materials</a>
+</div>
+{% endif %}
+
+<script>
+/* Clear compare list from localStorage */
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear after viewing
+});
+</script>
+{% endblock %}

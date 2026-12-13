@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ seller.get_full_name|default:seller.username }}</h1>
+<p>{% if summary.count %}{{ summary.average|floatformat:1 }} / 5 from {{ summary.count }} buyer review{{ summary.count|pluralize }}{% else %}No buyer reviews yet.{% endif %}</p>
+<h2 class="h4">Seller’s listings</h2><div class="row g-3">{% for m in page_obj %}<div class="col-md-6"><article class="bc-card p-3"><h3 class="h5"><a href="{% url 'materials:detail' m.pk %}">{{ m.name }}</a></h3>{{ m.location }} · ₹{{ m.price_per_unit }} / {{ m.get_unit_display }}</article></div>{% empty %}<p>No active listings.</p>{% endfor %}</div>
+{% include 'partials/pagination.html' %}
+{% if reviews %}<h2 class="h4 mt-4">Recent buyer feedback</h2>{% for r in reviews %}<blockquote class="bc-card p-3"><strong>{{ r.rating }}/5</strong> {{ r.comment }}</blockquote>{% endfor %}{% endif %}
+{% endblock %}

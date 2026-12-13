@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load static l10n %}
+{% block content %}
+<h1>Nearby materials</h1><p>Choose a pickup location to explore available stock.</p>
+<form method="get" class="bc-card p-3 d-flex flex-wrap gap-3 align-items-end mb-3">
+<label>Pickup location<input class="form-control" name="location" value="{{ location }}" placeholder="City or area"></label>
+<label>Category<select class="form-select" name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == category %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+<button class="btn btn-orange">Find materials</button></form>
+{% if has_pins %}<div id="pickup-map" aria-label="Map of pickup locations" style="height:360px" class="rounded mb-3"></div>
+{% else %}<p class="bc-card p-3">No pickup pins are available for these results. Listings below show the seller’s pickup area.</p>{% endif %}
+<div class="row g-3">{% for m in page_obj %}<article class="col-md-6"><div class="bc-card p-3 h-100" {% if m.latitude != None and m.longitude != None %}data-lat="{{ m.latitude|unlocalize }}" data-lng="{{ m.longitude|unlocalize }}"{% endif %}>
+<h2 class="h5">{{ m.name }}</h2><p>{{ m.location }} · {{ m.available_qty }} {{ m.get_unit_display }} available · ₹{{ m.price_per_unit }} per unit</p><a href="{% url 'materials:detail' m.pk %}">View details</a></div></article>{% empty %}<p>No available materials match these filters.</p>{% endfor %}</div>
+{% include 'partials/pagination.html' %}
+{% endblock %}
+{% block extra_js %}{% if has_pins %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/nearby.js' %}"></script>
+{% endif %}{% endblock %}

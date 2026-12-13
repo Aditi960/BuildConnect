@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Reservation #{{ reservation.pk }} · BuildConnect{% endblock %}
+{% block content %}
+<div class="order-flow">
+<a href="{% if is_seller %}{% url 'reservations:list_seller' %}{% elif is_admin %}{% url 'reservations:list_admin' %}{% else %}{% url 'reservations:list_customer' %}{% endif %}">← Reservations</a>
+<h1>Reservation #{{ reservation.pk }}</h1>
+<section class="bc-card order-panel">
+<h2>{{ reservation.material.name }}</h2>
+<p>{{ reservation.quantity }} {{ reservation.material.get_unit_display }} at ₹{{ reservation.agreed_price }} per unit</p>
+<dl class="order-facts">
+<div><dt>Total</dt><dd>₹{{ reservation.total_amount|floatformat:2 }}</dd></div>
+<div><dt>Payment status</dt><dd>{% if reservation.payment.status == 'SUCCESS' %}Paid{% elif capture_pending %}Checking payment{% elif reservation.payment.method == 'CASH' and reservation.payment.status == 'PENDING' %}Awaiting cash collection{% elif reservation.payment.status == 'PENDING' %}Online checkout started{% else %}{{ reservation.payment.get_status_display|default:"Unpaid" }}{% endif %}</dd></div>
+<div><dt>Stock hold</dt><dd>{% if reservation.status == 'COMPLETED' %}Sold{% elif reservation.status == 'ACTIVE' and not reservation.is_expired %}Held until {{ reservation.expires_at|date:"d M Y, H:i T" }}{% elif reservation.status == 'CANCELLED' %}Cancelled · released{% else %}Hold expired{% endif %}</dd></div>
+<div><dt>Pickup location</dt><dd>{{ reservation.material.location }}</dd></div></dl>
+<h3>Next step</h3>
+{% if reservation.status == 'COMPLETED' %}
+<p>Arrange pickup with {% if is_customer %}the seller{% else %}the buyer{% endif %}.</p>
+{% if reservation.payment.status == 'SUCCESS' %}<a class="btn btn-orange" href="{% url 'payments:confirmation' reservation.payment.pk %}">View receipt</a>{% endif %}
+{% elif reservation.payment.status == 'REFUND' %}<p>The payment is awaiting refund review.</p>
+{% elif reservation.status != 'ACTIVE' or reservation.is_expired %}<p>This reservation is closed.</p>
+{% elif capture_pending %}<p>Razorpay is processing the payment. Refresh to check for confirmation.</p><a href="{% url 'reservations:detail' reservation.pk %}">Refresh payment status</a>
+{% elif reservation.payment.method == 'CASH' and reservation.payment.status == 'PENDING' %}
+{% if is_seller %}<p>Collect ₹{{ reservation.total_amount|floatformat:2 }} from the buyer at pickup, then confirm receipt.</p>
+<form method="post" action="{% url 'payments:confirm_cash' reservation.pk %}">{% csrf_token %}<button class="btn btn-orange">Confirm cash received</button></form>
+{% else %}<p>The buyer pays at pickup. The seller confirms cash received before the hold expires.</p>{% endif %}
+{% elif is_customer %}<a class="btn btn-orange" href="{% url 'payments:pay' reservation.pk %}">{% if reservation.payment.method == 'RAZORPAY' %}Resume checkout{% else %}Choose payment method{% endif %}</a>
+{% else %}<p>Awaiting the buyer’s payment choice or online confirmation.</p>{% endif %}
+{% if is_customer and reservation.status == 'ACTIVE' and not reservation.is_expired and not capture_pending %}
+<form class="order-cancel" method="post" action="{% url 'reservations:cancel' reservation.pk %}" onsubmit="return confirm('Cancel this reservation and release the stock?')">{% csrf_token %}<button class="btn btn-outline-secondary">Cancel reservation</button></form>
+{% endif %}
+</section>
+        <div class="bc-card p-4">
+            {% with reservation.material.images.first as image %}
+            {% if image %}<img src="{{ image.image.url }}" alt="{{ reservation.material.name }}" class="rounded mb-3" style="width:100%;max-height:180px;object-fit:cover">{% endif %}
+            {% endwith %}
+            <p class="small">Reserved {{ reservation.created_at|date:"d M Y, H:i T" }}</p>
+            <div class="fw-bold mb-3"><i class="bi bi-people-fill text-orange me-2"></i>Parties</div>
+            <div class="mb-3">
+                <div class="text-muted small">Buyer</div>
+                <div class="fw-semibold">{{ reservation.customer.get_full_name|default:reservation.customer.username }}</div>
+                <div class="text-muted small">{{ reservation.customer.phone|default:"" }}</div>
+            </div>
+            <hr>
+            <div>
+                <div class="text-muted small">Seller</div>
+                <div class="fw-semibold">{{ reservation.material.seller.get_full_name|default:reservation.material.seller.username }}</div>
+                <div class="text-muted small">{{ reservation.material.seller.phone|default:"" }}</div>
+            </div>
+        </div>
+</div>
+{% endblock %}

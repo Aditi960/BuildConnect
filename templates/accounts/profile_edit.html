@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-pencil-square text-orange me-2"></i>Edit Profile</h2>
+        <p class="page-subtitle">Update your contact details and personal information</p>
+    </div>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Profile
+    </a>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-8">
+        <div class="bc-card p-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="form-section-title mb-3">Personal Information</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" class="form-control {% if form.first_name.errors %}is-invalid{% endif %}"
+                               placeholder="First name" value="{{ form.first_name.value|default:'' }}">
+                        {% if form.first_name.errors %}<div class="invalid-feedback">{{ form.first_name.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" class="form-control {% if form.last_name.errors %}is-invalid{% endif %}"
+                               placeholder="Last name" value="{{ form.last_name.value|default:'' }}">
+                        {% if form.last_name.errors %}<div class="invalid-feedback">{{ form.last_name.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                               placeholder="your@email.com" value="{{ form.email.value|default:'' }}">
+                        {% if form.email.errors %}<div class="invalid-feedback">{{ form.email.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" name="phone" class="form-control {% if form.phone.errors %}is-invalid{% endif %}"
+                               placeholder="+91 XXXXX XXXXX" value="{{ form.phone.value|default:'' }}">
+                        {% if form.phone.errors %}<div class="invalid-feedback">{{ form.phone.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Locality / Area</label>
+                        <input type="text" name="locality" class="form-control {% if form.locality.errors %}is-invalid{% endif %}"
+                               placeholder="e.g. Andheri, Mumbai" value="{{ form.locality.value|default:'' }}">
+                        {% if form.locality.errors %}<div class="invalid-feedback">{{ form.locality.errors.0 }}</div>{% endif %}
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ form.non_field_errors.0 }}
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-orange">
+                        <i class="bi bi-check2-circle me-1"></i>Save Changes
+                    </button>
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

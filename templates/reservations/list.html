@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Reservations – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>
+            <i class="bi bi-calendar2-check-fill text-orange me-2"></i>
+            {% if request.user.role == 'SELLER' %}Reservations on My Listings
+            {% elif request.user.role == 'ADMIN' %}All Reservations
+            {% else %}My Reservations{% endif %}
+        </h2>
+        <p class="page-subtitle">{{ page_obj.paginator.count }} reservation(s) total</p>
+    </div>
+    {% if request.user.role == 'ADMIN' %}
+    <a href="{% url 'reports:admin_reservations' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-text me-1"></i>Reservations Report
+    </a>
+    {% endif %}
+</div>
+
+<!-- Status filter tabs -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="?" {% if not request.GET.status %}aria-current="page"{% endif %} class="btn btn-sm {% if not request.GET.status %}btn-orange{% else %}btn-outline-secondary{% endif %}">All</a>
+    {% if view_mode != 'admin' %}
+    <a href="?status=expiring" {% if current_status == 'expiring' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'expiring' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Expiring within 24 hours</a>
+    <a href="?status=cash" {% if current_status == 'cash' %}aria-current="page"{% endif %} class="btn btn-sm {% if current_status == 'cash' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Awaiting cash collection</a>
+    {% endif %}
+    <a href="?status=ACTIVE" {% if request.GET.status == 'ACTIVE' %}aria-current="page"{% endif %} class="btn btn-sm {% if request.GET.status == 'ACTIVE' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Active</a>
+    <a href="?status=COMPLETED" {% if request.GET.status == 'COMPLETED' %}aria-current="page"{% endif %} class="btn btn-sm {% if request.GET.status == 'COMPLETED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Completed</a>
+    <a href="?status=CANCELLED" {% if request.GET.status == 'CANCELLED' %}aria-current="page"{% endif %} class="btn btn-sm {% if request.GET.status == 'CANCELLED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Cancelled</a>
+    <a href="?status=EXPIRED" {% if request.GET.status == 'EXPIRED' %}aria-current="page"{% endif %} class="btn btn-sm {% if request.GET.status == 'EXPIRED' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Expired</a>
+</div>
+
+<ul class="work-list">
+{% for res in reservations %}
+<li class="bc-card work-item">
+    <h3>{{ res.material.name }}</h3>
+    <p class="work-state">{% if res.payment.status == 'REFUND' or res.payment.status == 'REFUNDED' %}{{ res.payment.get_status_display }}
+        {% elif res.status != 'ACTIVE' %}{{ res.get_status_display }}
+        {% elif res.is_expired %}Hold expired
+        {% elif res.checking_payment %}Checking online payment
+        {% elif res.payment.method == 'CASH' and res.payment.status == 'PENDING' %}{% if view_mode == 'customer' %}Cash due at pickup{% else %}Cash awaiting collection{% endif %}
+        {% elif view_mode == 'customer' %}Payment needed{% else %}Awaiting buyer payment{% endif %}</p>
+    <p><strong>₹{{ res.total_amount|floatformat:2 }}</strong> · {{ res.quantity }} {{ res.material.get_unit_display }} at ₹{{ res.agreed_price }} per unit</p>
+    {% if res.status == 'ACTIVE' and not res.is_expired %}<p>Held until {{ res.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
+    <p class="small">{% if view_mode == 'customer' %}Seller: {{ res.material.seller.get_full_name|default:res.material.seller.username }}{% else %}Buyer: {{ res.customer.get_full_name|default:res.customer.username }}{% endif %} · Pickup: {{ res.material.location }}</p>
+    <div class="work-links">
+    {% if res.status == 'ACTIVE' and not res.is_expired and view_mode == 'customer' and res.payment.method != 'CASH' and not res.checking_payment %}
+    <a class="btn btn-orange" href="{% url 'payments:pay' res.pk %}">{% if res.payment.method == 'RAZORPAY' %}Resume checkout{% else %}Choose payment method{% endif %}<span class="visually-hidden"> for reservation #{{ res.pk }}</span></a>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'reservations:detail' res.pk %}">{% if res.status == 'ACTIVE' and not res.is_expired and res.payment.method == 'CASH' and res.payment.status == 'PENDING' %}{% if view_mode == 'seller' %}Review cash collection{% else %}View pickup details{% endif %}{% else %}View reservation{% endif %}<span class="visually-hidden"> #{{ res.pk }}</span></a>
+    </div>
+</li>
+{% empty %}<li>No reservations found. {% if view_mode == 'customer' %}<a href="{% url 'materials:list' %}">Browse materials</a>{% endif %}</li>{% endfor %}
+</ul>
+{% if page_obj.has_other_pages %}
+<nav aria-label="Reservation pages" class="d-flex align-items-center gap-3 mt-3">
+    {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

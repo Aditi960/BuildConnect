@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Make an Offer – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-chat-square-text-fill text-orange me-2"></i>Make an Offer</h2>
+        <p class="page-subtitle">Negotiate price with the seller</p>
+    </div>
+    <a href="{% url 'materials:detail' material.pk %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Listing
+    </a>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <!-- Material Summary -->
+    <div class="col-lg-4">
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-3"><i class="bi bi-bricks text-orange me-2"></i>Material Summary</div>
+            {% with material.images.first as thumb %}
+            {% if thumb %}
+            <img src="{{ thumb.image.url }}" class="rounded w-100 mb-3" style="height:160px;object-fit:cover;" alt="{{ material.name }}">
+            {% endif %}
+            {% endwith %}
+            <h6 class="fw-bold">{{ material.name }}</h6>
+            <div class="text-muted small mb-2"><i class="bi bi-geo-alt-fill text-orange me-1"></i>{{ material.location }}</div>
+            <hr>
+            <div class="row g-2 text-center">
+                <div class="col-6">
+                    <div class="text-muted small">Listed Price</div>
+                    <div class="fw-bold text-orange">₹{{ material.price_per_unit }}/{{ material.get_unit_display }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="text-muted small">Available</div>
+                    <div class="fw-bold text-success">{{ material.available_qty }} {{ material.get_unit_display }}</div>
+                </div>
+            </div>
+            <hr>
+            <div class="text-muted small">Seller: <strong>{{ material.seller.get_full_name|default:material.seller.username }}</strong></div>
+        </div>
+    </div>
+
+    <!-- Offer Form -->
+    <div class="col-lg-6">
+        <div class="bc-card p-4">
+            <div class="fw-bold mb-4"><i class="bi bi-currency-rupee text-orange me-2"></i>Your Offer Details</div>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Offered Price Per Unit (₹) <span class="text-danger">*</span></label>
+                    {{ form.offered_price }}
+                    <div class="form-text">Listed price: ₹{{ material.price_per_unit }} / {{ material.get_unit_display }}</div>
+                    {% if form.offered_price.errors %}<div class="text-danger small mt-1">{{ form.offered_price.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Quantity <span class="text-danger">*</span></label>
+                    {{ form.quantity }}
+                    <div class="form-text">Maximum available: {{ material.available_qty }} {{ material.get_unit_display }}</div>
+                    {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Message to Seller</label>
+                    {{ form.message }}
+                    <div class="form-text">Optional – explain your offer or ask questions.</div>
+                    {% if form.message.errors %}<div class="text-danger small mt-1">{{ form.message.errors.0 }}</div>{% endif %}
+                </div>
+
+                <!-- Live total calculation -->
+                <div class="p-3 rounded mb-4" style="background:var(--bc-bg);border:1px solid var(--bc-border);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-semibold">Estimated Total:</span>
+                        <span class="fw-bold text-orange" id="offerTotal" style="font-size:1.2rem;">₹0</span>
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2">{{ form.non_field_errors.0 }}</div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-orange w-100 py-2">
+                    <i class="bi bi-send-fill me-2"></i>Submit Offer
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const priceInput = document.querySelector('[name="offered_price"]');
+    const qtyInput   = document.querySelector('[name="quantity"]');
+    const totalEl    = document.getElementById('offerTotal');
+
+    function updateTotal() {
+        const price = parseFloat(priceInput?.value) || 0;
+        const qty   = parseFloat(qtyInput?.value) || 0;
+        totalEl.textContent = '₹' + (price * qty).toFixed(2);
+    }
+
+    priceInput?.addEventListener('input', updateTotal);
+    qtyInput?.addEventListener('input', updateTotal);
+    updateTotal();
+})();
+</script>
+{% endblock %}

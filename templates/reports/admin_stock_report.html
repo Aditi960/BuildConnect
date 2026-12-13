@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Stock Report – Admin | BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-boxes text-orange me-2"></i>Stock Report</h2>
+        <p class="page-subtitle">Inventory levels across all materials</p>
+    </div>
+    <a href="?export=csv" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr><th>Material</th><th>Seller</th><th>Category</th><th>Unit</th><th>Total Qty</th><th>Available</th><th>Reserved</th><th>Sold</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for m in page_obj %}
+                <tr>
+                    <td>
+                        <a href="{% url 'materials:detail' m.pk %}" class="fw-semibold text-dark" style="font-size:.875rem;">{{ m.name }}</a>
+                        <div class="text-muted" style="font-size:.75rem;"><i class="bi bi-geo-alt-fill"></i> {{ m.location }}</div>
+                    </td>
+                    <td class="small">{{ m.seller.get_full_name|default:m.seller.username }}</td>
+                    <td class="small">{{ m.category.name|default:"—" }}</td>
+                    <td class="small text-muted">{{ m.get_unit_display }}</td>
+                    <td class="fw-semibold">{{ m.quantity }}</td>
+                    <td><strong class="text-success">{{ m.available_qty }}</strong></td>
+                    <td><strong style="color:#1565c0;">{{ m.reserved_qty }}</strong></td>
+                    <td><strong class="text-muted">{{ m.sold_qty }}</strong></td>
+                    <td>{% if m.status == 'ACTIVE' %}<span class="badge badge-status-active">Active</span>{% else %}<span class="badge badge-status-inactive">Inactive</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center py-3 text-muted">No listings found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

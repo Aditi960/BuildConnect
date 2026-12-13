@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% if request.user.role == 'SELLER' %}My Reviews{% else %}All Reviews{% endif %} – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>
+            <i class="bi bi-star-fill text-orange me-2"></i>
+            {% if request.user.role == 'SELLER' %}My Reviews{% else %}All Reviews{% endif %}
+        </h2>
+        <p class="page-subtitle">{{ page_obj.paginator.count|default:reviews.count }} review(s)</p>
+    </div>
+</div>
+
+{% if reviews %}
+<div class="row g-4">
+    {% for review in reviews %}
+    <div class="col-md-6 col-lg-4">
+        <div class="bc-card p-4 h-100 {% if review.is_hidden %}opacity-50{% endif %}">
+            <!-- Stars -->
+            <div class="star-rating mb-2">
+                {% for i in "12345" %}
+                <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill{% endif %}"></i>
+                {% endfor %}
+            </div>
+
+            <!-- Comment -->
+            <p class="mb-3" style="font-size:.875rem; line-height:1.6;">
+                "{{ review.comment }}"
+            </p>
+
+            <!-- Reviewer info -->
+            <div class="d-flex align-items-center gap-2 mt-auto">
+                <div class="profile-avatar" style="width:34px;height:34px;font-size:.85rem;">
+                    {{ review.reviewer.first_name|first|upper|default:review.reviewer.username|first|upper }}
+                </div>
+                <div>
+                    <div class="fw-semibold" style="font-size:.8rem;">{{ review.reviewer.get_full_name|default:review.reviewer.username }}</div>
+                    <div class="text-muted" style="font-size:.75rem;">{{ review.created_at|date:"d M Y" }}</div>
+                </div>
+                {% if review.is_hidden %}
+                <span class="badge badge-status-inactive ms-auto">Hidden</span>
+                {% endif %}
+            </div>
+
+            <!-- Material info -->
+            <div class="mt-2 pt-2 border-top">
+                <div class="text-muted small"><i class="bi bi-bricks text-orange me-1"></i>{{ review.transaction.reservation.material.name }}</div>
+            </div>
+
+            <!-- Admin actions -->
+            {% if request.user.role == 'ADMIN' %}
+            <div class="mt-3">
+                <form method="post" action="{% url 'reviews:toggle_visibility' review.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if review.is_hidden %}btn-outline-success{% else %}btn-outline-warning{% endif %}">
+                        {% if review.is_hidden %}<i class="bi bi-eye-fill me-1"></i>Unhide{% else %}<i class="bi bi-eye-slash-fill me-1"></i>Hide{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-star" style="font-size:3.5rem;color:#dee2e6;"></i>
+    <h5 class="mt-3 text-muted fw-normal">No reviews yet</h5>
+    <p class="text-muted small">Complete a purchase to leave a review for the seller.</p>
+</div>
+{% endif %}
+{% endblock %}

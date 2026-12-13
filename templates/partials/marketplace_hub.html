@@ -1,0 +1,8 @@
+<section class="market-section" id="portals"><h2>Your marketplace</h2><div class="portal-grid">
+{% if not user.is_authenticated or user.role == 'CUSTOMER' %}<article><i class="bi bi-bag" aria-hidden="true"></i><h3>Customer portal</h3><p>Track purchases, respond to offers and find your receipts.</p><a href="{% url 'reports:customer_dashboard' %}">Open customer dashboard →</a></article>{% endif %}
+{% if not user.is_authenticated or user.role == 'SELLER' %}<article><i class="bi bi-shop" aria-hidden="true"></i><h3>Seller portal</h3><p>Manage listings, reply to buyers and follow your sales.</p><a href="{% url 'reports:seller_dashboard' %}">Open seller dashboard →</a></article>{% endif %}
+{% if not user.is_authenticated or user.role == 'ADMIN' %}<article><i class="bi bi-shield-lock" aria-hidden="true"></i><h3>Admin portal</h3><p>Manage marketplace accounts, inventory and payment reports.</p><a href="{% url 'reports:admin_dashboard' %}">Staff dashboard →</a></article>{% endif %}
+</div></section>
+<section class="market-section sell-close"><div><h2>Have Materials Left Over?</h2><p>Give your unused construction materials a second life. Connect with buyers and turn surplus stock into value.</p>
+<div class="market-actions">{% if not user.is_authenticated or user.role == 'SELLER' %}<a class="pill" href="{% if user.is_authenticated %}{% url 'materials:seller_add_listing' %}{% else %}{% url 'accounts:register' %}?role=SELLER{% endif %}">Start Selling</a>{% endif %}<a class="pill secondary" href="{% url 'materials:list' %}">Explore Materials</a></div></div>
+<div class="closing-art">{% include 'partials/valley.html' %}</div></section>

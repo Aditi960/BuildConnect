@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Purchase History – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-bag-check-fill text-orange me-2"></i>My Purchase History</h2>
+        <p class="page-subtitle">Your completed purchases and payment history</p>
+    </div>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead><tr><th>#</th><th>Material</th><th>Seller</th><th>Qty</th><th>Total</th><th>Payment</th><th>Date</th><th>Receipt</th></tr></thead>
+            <tbody>
+                {% for txn in transactions %}
+                <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td>
+                        <a href="{% url 'materials:detail' txn.reservation.material.pk %}" class="fw-semibold text-dark" style="font-size:.875rem;">{{ txn.reservation.material.name }}</a>
+                    </td>
+                    <td class="small">{{ txn.reservation.material.seller.get_full_name|default:txn.reservation.material.seller.username }}</td>
+                    <td class="small">{{ txn.reservation.quantity }} {{ txn.reservation.material.get_unit_display }}</td>
+                    <td class="fw-semibold text-orange">₹{{ txn.amount|floatformat:2 }}</td>
+                    <td>
+                        {% if txn.payment %}
+                            {% if txn.payment.status == 'SUCCESS' %}<span class="badge badge-status-success">Paid</span>
+                            {% elif txn.payment.status == 'PENDING' %}<span class="badge badge-status-pending">Pending</span>
+                            {% else %}<span class="badge badge-status-failed">Failed</span>{% endif %}
+                        {% else %}<span class="text-muted small">—</span>{% endif %}
+                    </td>
+                    <td class="text-muted small">{{ txn.created_at|date:"d M Y" }}</td>
+                    <td>
+                        {% if txn.payment %}
+                        <a href="{% url 'payments:confirmation' txn.payment.pk %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-receipt me-1"></i>Receipt
+                        </a>
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% empty %}<tr><td colspan="8" class="text-center py-3 text-muted">No purchases yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}User Management – BuildConnect Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-people-fill text-orange me-2"></i>User Management</h2>
+        <p class="page-subtitle">{{ users.count }} registered users on the platform</p>
+    </div>
+    <a href="{% url 'reports:admin_users' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-text me-1"></i> Users Report
+    </a>
+</div>
+
+<!-- Filter tabs -->
+<div class="bc-card mb-4">
+    <div class="d-flex flex-wrap gap-2 p-3">
+        <a href="?role=" class="btn btn-sm {% if not request.GET.role %}btn-orange{% else %}btn-outline-secondary{% endif %}">All Users</a>
+        <a href="?role=SELLER" class="btn btn-sm {% if request.GET.role == 'SELLER' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Sellers</a>
+        <a href="?role=CUSTOMER" class="btn btn-sm {% if request.GET.role == 'CUSTOMER' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Customers</a>
+        <a href="?role=ADMIN" class="btn btn-sm {% if request.GET.role == 'ADMIN' %}btn-orange{% else %}btn-outline-secondary{% endif %}">Admins</a>
+    </div>
+</div>
+
+<div class="bc-card">
+    <div class="table-responsive">
+        <table class="bc-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Contact</th>
+                    <th>Locality</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="text-muted">{{ forloop.counter }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="profile-avatar" style="width:34px;height:34px;font-size:.85rem;">
+                                {{ u.first_name|first|upper|default:u.username|first|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-semibold" style="font-size:.875rem;">{{ u.get_full_name|default:u.username }}</div>
+                                <div class="text-muted" style="font-size:.75rem;">@{{ u.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge {% if u.role == 'ADMIN' %}bg-dark{% elif u.role == 'SELLER' %}badge-status-pending{% else %}badge-status-active{% endif %}">
+                            {% if u.role == 'ADMIN' %}🛡️{% elif u.role == 'SELLER' %}🏪{% else %}🛒{% endif %} {{ u.get_role_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="small">{{ u.email|default:"—" }}</div>
+                        <div class="small text-muted">{{ u.phone|default:"—" }}</div>
+                    </td>
+                    <td class="small">{{ u.locality|default:"—" }}</td>
+                    <td class="small text-muted">{{ u.date_joined|date:"d M Y" }}</td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge badge-status-active">Active</span>
+                        {% else %}
+                        <span class="badge badge-status-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not u.is_superuser %}
+                        <form method="post" action="{% url 'accounts:toggle_user_active' u.pk %}" class="d-inline"
+                              onsubmit="return confirm('Are you sure you want to {% if u.is_active %}deactivate{% else %}activate{% endif %} this user?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                {% if u.is_active %}<i class="bi bi-person-x-fill me-1"></i>Deactivate
+                                {% else %}<i class="bi bi-person-check-fill me-1"></i>Activate{% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">Superuser</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

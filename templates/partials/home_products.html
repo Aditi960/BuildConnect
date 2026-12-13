@@ -1,0 +1,25 @@
+{% load static %}
+<div class="product-grid">
+{% for m in listings %}
+<article class="market-product">
+  {% static 'img/material-house.png' as fallback %}
+  {% if m.category.slug in photographed_categories %}{% static 'img/categories/' as category_dir %}{% endif %}
+  {% with photo=m.images.all.0 %}
+  <a class="product-photo" href="{% url 'materials:detail' m.pk %}" aria-label="View {{ m.name }}">
+    <img loading="lazy" width="480" height="320" alt="" data-fallback="{% if m.category.slug in photographed_categories %}{{ category_dir }}{{ m.category.slug }}.webp{% else %}{{ fallback }}{% endif %}" src="{% if photo.image %}{{ photo.image.url }}{% elif m.category.slug in photographed_categories %}{{ category_dir }}{{ m.category.slug }}.webp{% else %}{{ fallback }}{% endif %}">
+  </a>
+  {% endwith %}
+  <div class="product-body"><p>{{ m.get_condition_display }} · {{ m.get_pricing_display }}</p>
+    <h3><a href="{% url 'materials:detail' m.pk %}">{{ m.name }}</a></h3>
+    <strong>₹{{ m.price_per_unit }} / {{ m.get_unit_display }}</strong>
+    <p>{{ m.available_qty }} {{ m.get_unit_display }} available · {{ m.location }}</p>
+    <div class="product-actions">
+    {% if m.available_qty > 0 and not user.is_authenticated or m.available_qty > 0 and user.role == 'CUSTOMER' %}
+      <a class="pill" href="{% url 'reservations:buy_now' m.pk %}?quantity=1">Buy Now</a>
+      {% if m.pricing == 'negotiable' %}<a href="{% url 'offers:submit' m.pk %}">Make an Offer</a>{% endif %}
+    {% else %}<a href="{% url 'materials:detail' m.pk %}">View details →</a>{% endif %}
+    </div>
+  </div>
+</article>
+{% empty %}<p>No active listings yet.</p>{% endfor %}
+</div>

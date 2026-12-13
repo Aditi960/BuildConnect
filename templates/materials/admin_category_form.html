@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{% if category %}Edit Category{% else %}Add Category{% endif %} – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-tag-fill text-orange me-2"></i>{% if category %}Edit Category{% else %}New Category{% endif %}</h2>
+    </div>
+    <a href="{% url 'materials:admin_category_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+</div>
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="bc-card p-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Category Name <span class="text-danger">*</span></label>
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Icon (Emoji)</label>
+                    {{ form.icon }}
+                    <div class="form-text">Use an emoji as the category icon, e.g. 🧱 🪵 🚰</div>
+                    {% if form.icon.errors %}<div class="text-danger small mt-1">{{ form.icon.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-orange">
+                        <i class="bi bi-check2-circle me-1"></i>{% if category %}Update{% else %}Create{% endif %}
+                    </button>
+                    <a href="{% url 'materials:admin_category_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

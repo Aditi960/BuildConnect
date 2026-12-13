@@ -1,0 +1,69 @@
+{% load static %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuildConnect · Reusable construction materials</title>
+<link rel="icon" href="{% static 'img/favicon.ico' %}"><link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-icons.css' %}">
+<link rel="stylesheet" href="{% static 'css/marketplace.css' %}"><noscript><style>@media(max-width:800px){.market-nav nav{display:flex;flex-wrap:wrap}.menu-switch{display:none}}</style></noscript></head><body class="market-home">
+<a class="visually-hidden-focusable" href="#content">Skip to content</a>
+<header class="market-nav"><a class="wordmark" href="{% url 'materials:home' %}"><img src="{% static 'img/buildconnect-mark.png' %}" alt="">BuildConnect</a>
+<button class="menu-switch" type="button" aria-controls="market-links" aria-expanded="false">Menu</button>
+<nav id="market-links" aria-label="Main navigation"><a href="#content">Home</a><a href="#workflow">How it works</a><a href="#impact">About</a><a href="#categories">Categories</a><a href="{% url 'materials:list' %}">Browse materials</a>{% if not user.is_authenticated or user.role == 'SELLER' %}<a class="nav-sell" href="{% if user.is_authenticated %}{% url 'materials:seller_add_listing' %}{% else %}{% url 'accounts:register' %}?role=SELLER{% endif %}">List materials</a>{% endif %}</nav>
+<div class="market-actions">{% if user.is_authenticated %}<a class="pill" href="{% url 'reports:dashboard' %}">Dashboard</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="quiet">Log out</button></form>{% else %}<a href="{% url 'accounts:login' %}">Log in</a><a class="pill" href="{% url 'accounts:register' %}">Register</a>{% endif %}</div></header>
+<main id="content">
+{% for message in messages %}<p class="market-message" role="status">{{ message }}</p>{% endfor %}
+<section class="market-hero">
+<div class="hero-copy"><h1>Build Smarter.<br><em>Waste Less.</em></h1>
+<p>Discover reusable construction materials, connect with sellers and give surplus resources a second life.</p>
+<form class="d-flex gap-2 mb-3" action="{% url 'materials:list' %}" role="search"><input class="form-control" type="search" name="q" aria-label="Search materials" placeholder="Search bricks, timber, tiles…"><button class="pill search-submit" type="submit">Search Materials</button></form><div class="market-actions hero-shortcuts"><a href="{% url 'materials:list' %}">Browse materials <span aria-hidden="true">↗</span></a>
+{% if not user.is_authenticated or user.role == 'SELLER' %}<a href="{% if user.is_authenticated %}{% url 'materials:seller_add_listing' %}{% else %}{% url 'accounts:register' %}?role=SELLER{% endif %}">List your materials</a>{% endif %}</div></div>
+<figure class="architecture" aria-label="Architectural model assembled from reclaimed timber, steel and clay bricks">
+<img class="scene-preview" src="{% static 'img/material-house.png' %}" alt="Architectural model of a timber and brick pavilion">
+<canvas id="material-house" aria-hidden="true"></canvas></figure>
+</section>
+<section class="market-section tint" id="recent"><h2>Recently Added Materials</h2>
+{% include 'partials/home_products.html' with listings=recent_materials %}
+{% url 'materials:list' as marketplace %}
+<a class="pill explore-more" href="{% if user.is_authenticated %}{{ marketplace }}{% else %}{% url 'accounts:login' %}?next={{ marketplace|urlencode }}{% endif %}">Explore More Materials →</a></section>
+<section class="market-section nearby-intro"><i class="bi bi-geo-alt" aria-hidden="true"></i><div><h2>Nearby materials</h2><p>Find available stock by pickup location and category.</p></div><a class="pill" href="{% url 'materials:nearby' %}">Explore the map →</a></section>
+<section class="market-section" id="categories">
+<h2>Material categories</h2>
+<div class="category-track">
+{% for cat in categories %}
+<a class="category-tile category-{{ cat.slug }}" href="{% url 'materials:list' %}?category={{ cat.pk }}">
+    {% if cat.slug in photographed_categories %}
+    <img class="category-photo" src="{% static 'img/categories/' %}{{ cat.slug }}.webp" width="480" height="320" loading="lazy" decoding="async" alt="">
+    {% endif %}
+    <strong>{% if cat.slug == 'bricks' %}Bricks &amp; Blocks{% elif cat.slug == 'cement' %}Cement &amp; Aggregates{% elif cat.slug == 'timber' %}Wood &amp; Timber{% elif cat.slug == 'tiles' %}Tiles &amp; Flooring{% else %}{{ cat.name }}{% endif %}</strong>
+    <small>{{ cat.available_count }} listing{{ cat.available_count|pluralize }}</small>
+</a>
+{% empty %}<p>Categories will appear here as they are added.</p>{% endfor %}
+<a class="category-tile" href="{% url 'materials:list' %}?q=steel"><img class="category-photo" src="{% static 'img/categories/pipes.webp' %}" alt="" loading="lazy"><strong>Steel &amp; Metal</strong><small>Search steel</small></a>
+<a class="category-tile" href="{% url 'materials:list' %}?q=door"><span class="window-study" aria-hidden="true"></span><strong>Doors &amp; Windows</strong><small>Search doors</small></a>
+<a class="category-tile category-more" href="{% if user.is_authenticated %}{% url 'materials:list' %}{% else %}{% url 'accounts:register' %}{% endif %}">
+    <strong>More <span aria-hidden="true">→</span></strong>
+    <small>{% if user.is_authenticated %}Browse materials{% else %}Sign up to explore{% endif %}</small>
+</a>
+</div>
+</section>
+<section class="market-section" id="workflow"><h2>How BuildConnect Works</h2><ol class="steps">
+<li><i class="bi bi-search" aria-hidden="true"></i><h3>Discover Materials</h3><p>Browse reusable construction materials and compare prices, condition, quantity and seller locations.</p></li>
+<li><i class="bi bi-chat-dots" aria-hidden="true"></i><h3>Connect or Negotiate</h3><p>Purchase directly at the listed price or make an offer and negotiate with the seller.</p></li>
+<li><i class="bi bi-recycle" aria-hidden="true"></i><h3>Purchase and Reuse</h3><p>Confirm your order, complete secure payment and give construction materials a second life.</p></li></ol></section>
+<section class="market-section tint"><h2>Why Choose BuildConnect?</h2><ul class="value-grid">
+<li><i class="bi bi-wallet2" aria-hidden="true"></i><h3>Affordable Materials</h3><p>Compare surplus construction materials and save money.</p></li>
+<li><i class="bi bi-arrow-repeat" aria-hidden="true"></i><h3>Reduce Construction Waste</h3><p>Give unused construction materials another purpose.</p></li>
+<li><i class="bi bi-people" aria-hidden="true"></i><h3>Direct Seller Connections</h3><p>Connect directly with people selling reusable materials.</p></li>
+<li><i class="bi bi-tag" aria-hidden="true"></i><h3>Transparent Pricing</h3><p>Understand material prices and quantities before purchasing.</p></li>
+<li><i class="bi bi-bag-check" aria-hidden="true"></i><h3>Easy Purchasing</h3><p>Buy directly or negotiate with sellers.</p></li>
+<li><i class="bi bi-tree" aria-hidden="true"></i><h3>Sustainable Construction</h3><p>Support responsible material reuse and circular construction.</p></li></ul></section>
+<section class="market-section" id="impact"><h2>Reuse in Action</h2><p>Every reused material helps reduce waste and keeps valuable resources in circulation.</p><dl class="impact-grid">
+<div><dt><i class="bi bi-boxes" aria-hidden="true"></i>Active material listings</dt><dd data-count="{{ total_materials }}">{{ total_materials }}</dd></div>
+<div><dt><i class="bi bi-receipt" aria-hidden="true"></i>Completed purchases</dt><dd data-count="{{ completed_transactions }}">{{ completed_transactions }}</dd></div>
+<div><dt><i class="bi bi-people" aria-hidden="true"></i>Active accounts</dt><dd data-count="{{ total_users }}">{{ total_users }}</dd></div></dl></section>
+{% include 'partials/marketplace_hub.html' %}</main>{% include 'partials/closing.html' %}
+
+<script defer src="{% static 'vendor/gsap.min.js' %}"></script>
+<script defer src="{% static 'vendor/ScrollTrigger.min.js' %}"></script>
+<script defer src="{% static 'js/animations.js' %}"></script>
+<script type="module" src="{% static 'js/three-scene.js' %}"></script>
+</body></html>

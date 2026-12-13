@@ -1,0 +1,14 @@
+<section class="mb-4" aria-labelledby="dashboard-actions">
+    <h3 class="h5 mb-3" id="dashboard-actions">Needs attention</h3>
+    <div class="row g-2">
+        <div class="col-md-4"><a class="dashboard-action" href="{{ offer_list }}?status={{ reply_status }}">
+            <strong>{{ reply_count }}</strong><span>{% if reply_status == 'COUNTERED' %}Counteroffers{% else %}Offers{% endif %} awaiting your reply</span>
+        </a></div>
+        <div class="col-md-4"><a class="dashboard-action" href="{{ reservation_list }}?status=expiring">
+            <strong>{{ expiring_count }}</strong><span>Reservations expiring within 24 hours</span>
+        </a></div>
+        <div class="col-md-4"><a class="dashboard-action" href="{{ reservation_list }}?status=cash">
+            <strong>{{ cash_count }}</strong><span>Cash awaiting collection</span>
+        </a></div>
+    </div>
+</section>

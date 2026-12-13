@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Browse Materials – BuildConnect{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-shop text-orange me-2"></i>Browse Materials</h2>
+        <p class="page-subtitle">Find quality construction materials near you</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if request.user.is_authenticated and request.user.role == 'CUSTOMER' %}
+        <a id="compare-link" href="#" class="btn btn-outline-secondary btn-sm d-none">
+            <i class="bi bi-layout-split me-1"></i>Compare (<span id="compare-count">0</span>)
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Filter Panel -->
+    <div class="col-lg-3">
+        <div class="filter-panel">
+            <div class="filter-title"><i class="bi bi-funnel-fill me-1 text-orange"></i>Search & Filter</div>
+            <form method="get" id="filterForm">
+                <div class="mb-3">
+                    <label class="form-label">Search</label>
+                    {{ form.q }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    {{ form.category }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Condition</label>
+                    {{ form.condition }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Price Range (₹)</label>
+                    <div class="row g-2">
+                        <div class="col-6">{{ form.min_price }}</div>
+                        <div class="col-6">{{ form.max_price }}</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Min. Quantity</label>
+                    {{ form.min_quantity }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Location</label>
+                    {{ form.location }}
+                </div>
+                <button type="submit" class="btn btn-orange w-100">
+                    <i class="bi bi-search me-1"></i>Apply Filters
+                </button>
+                <a href="{% url 'materials:list' %}" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="bi bi-x-circle me-1"></i>Clear
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Material Grid -->
+    <div class="col-lg-9">
+        {% if materials %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <p class="text-muted small mb-0">
+                Showing <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+                of <strong>{{ page_obj.paginator.count }}</strong> result(s)
+            </p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            {% for material in materials %}
+            <div class="col">
+                <article class="listing-card browse-card" id="listing-{{ material.pk }}">
+                    <div class="card-img-wrap">
+                        {% with material.images.first as thumb %}
+                        {% if thumb %}
+                        <img src="{{ thumb.image.url }}" alt="{{ material.name }}">
+                        {% else %}
+                        <div class="card-img-placeholder">
+                            <i class="bi bi-bricks"></i>
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                    <div class="card-body">
+                        {% if material.category %}
+                        <span class="badge mb-2" style="background:var(--bc-orange-l);color:var(--bc-orange);">
+                            {{ material.category.icon }} {{ material.category.name }}
+                        </span>
+                        {% endif %}
+                        <h3 class="card-title">{{ material.name }}</h3>
+                        <dl class="listing-facts">
+                            <div><dt>Price per unit</dt><dd class="listing-unit-price">₹{{ material.price_per_unit }} <small>/ {{ material.get_unit_display }}</small></dd></div>
+                            <div><dt>Available quantity</dt><dd>{{ material.available_qty }} {{ material.get_unit_display }}</dd></div>
+                            <div><dt>Condition</dt><dd>{{ material.get_condition_display }}</dd></div>
+                            <div><dt>Pickup location</dt><dd>{{ material.location }}</dd></div>
+                        </dl>
+                        <div class="card-actions">
+                            <a href="{% url 'materials:detail' material.pk %}{% if request.GET %}{% querystring %}{% endif %}" class="btn btn-orange btn-sm flex-grow-1">
+                                View Details
+                            </a>
+                            {% if request.user.is_authenticated and request.user.role == 'CUSTOMER' %}
+                            <button class="btn btn-outline-secondary btn-sm compare-btn"
+                                    data-id="{{ material.pk }}"
+                                    data-name="{{ material.name }}"
+                                    title="Add to Compare">
+                                <i class="bi bi-layout-split"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-4" aria-label="Page navigation">
+            <ul class="pagination justify-content-center flex-wrap">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">&laquo;</a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="{% querystring page=num %}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">&raquo;</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-search" style="font-size:4rem; color:#dee2e6;"></i>
+            <h4 class="mt-3 text-muted">No materials found</h4>
+            <p class="text-muted">Try adjusting your filters or search terms.</p>
+            <a href="{% url 'materials:list' %}" class="btn btn-orange">View All Listings</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if request.user.is_authenticated and request.user.role == 'CUSTOMER' %}
+<script>
+(function() {
+    const KEY = 'bc_compare_ids';
+    function getIds() {
+        try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { return []; }
+    }
+    function saveIds(ids) { localStorage.setItem(KEY, JSON.stringify(ids)); }
+    function updateUI() {
+        const ids = getIds();
+        const link = document.getElementById('compare-link');
+        const countEl = document.getElementById('compare-count');
+        if (ids.length > 0) {
+            link.classList.remove('d-none');
+            countEl.textContent = ids.length;
+            link.href = "{% url 'materials:compare' %}?ids=" + ids.join(',');
+        } else {
+            link.classList.add('d-none');
+        }
+        document.querySelectorAll('.compare-btn').forEach(btn => {
+            const id = btn.getAttribute('data-id');
+            if (ids.includes(id)) {
+                btn.classList.replace('btn-outline-secondary', 'btn-orange');
+                btn.title = 'Remove from Compare';
+            } else {
+                btn.classList.replace('btn-orange', 'btn-outline-secondary');
+                btn.title = 'Add to Compare';
+            }
+        });
+    }
+    document.querySelectorAll('.compare-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = this.getAttribute('data-id');
+            let ids = getIds();
+            if (ids.includes(id)) {
+                ids = ids.filter(x => x !== id);
+            } else {
+                if (ids.length >= 3) { alert('You can compare up to 3 items. Remove one first.'); return; }
+                ids.push(id);
+            }
+            saveIds(ids);
+            updateUI();
+        });
+    });
+    updateUI();
+})();
+</script>
+{% endif %}
+{% endblock %}
