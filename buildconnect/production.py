@@ -21,15 +21,13 @@ DATABASES = {'default': postgres_database()}
 STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT', BASE_DIR / 'staticfiles'))
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
-MEDIA_ROOT = Path(required_env('DJANGO_MEDIA_ROOT'))
-if MEDIA_ROOT.resolve() == (BASE_DIR / 'media').resolve():
-    raise ImproperlyConfigured('Set DJANGO_MEDIA_ROOT to a separate production upload directory.')
+
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

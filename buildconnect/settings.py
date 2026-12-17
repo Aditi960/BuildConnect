@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'cloudinary_storage',
+    'cloudinary',
     # Project apps
     'accounts',
     'materials',
@@ -54,6 +56,7 @@ INSTALLED_APPS = [
     'notifications',
     'reviews',
     'reports',
+
 ]
 
 MIDDLEWARE = [
